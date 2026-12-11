@@ -156,6 +156,34 @@ Cache use is optional. When a repository uses a CI cache, it:
 Broad restore keys require an explicit stale/poisoning assessment. Exact keys
 and trusted producers are stronger requirements when cached output will run.
 
+A shared cache is one that runs of other refs can restore; in GitHub Actions,
+for example, an entry saved on the default branch or on a pull request's base
+branch. A pull request run whose entries only its own merge ref can restore
+does not write a shared cache. A hardened trusted trigger builds a shared cache
+only from code and inputs that the repository's allowed producers control: the
+accounts that can update the branch the cache is saved on. Pinning actions to
+full commit SHAs, granting the job token no more than the save needs, keeping
+untrusted event text out of commands, and recording the allowed producers or
+the branch protection that narrows them are ways to show this. A scheduled run
+starts from the default branch's latest commit; a manual run qualifies only
+when everyone who can start it is an allowed producer. This standard requires
+neither branch protection nor pull-request-only updates, since direct commits
+to `dev` are allowed.
+
+Separating reusable native stores from generated executable output means
+separating their requirements. An entry that holds executable output, such as
+compiled dependencies, build-script output or procedural macros, meets the
+executable-output requirements even when it also holds a native store: a
+trusted producer, and an exact key unless a recorded stale/poisoning assessment
+justifies a broad restore key. That assessment covers how toolchain and
+runner-image changes reach restored output. One entry may hold both kinds.
+
+A workflow that only prepares a cache is not a quality caller: its success
+neither satisfies the [command contract](./command-contract.md)'s `just ci`
+requirement nor serves as quality evidence. A writer that saves only after the
+full quality gate can time out on a slower runner before it saves; a separate
+writer that only compiles can save without waiting for the full quality gate.
+
 ## Released artifact supply chain
 
 This layer applies to registry packages, executable binaries/CLIs,

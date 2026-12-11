@@ -3,7 +3,7 @@
 - Status: Accepted
 - Standard version: `2026.10`
 - Contract version: `golden-path/v1`
-- Last reviewed: 2026-10-19
+- Last reviewed: 2026-12-11
 - Owner: `5010-dev/.github` maintainers
 
 This standard defines organization defaults for repository-owned developer
