@@ -16,6 +16,8 @@ A repository MAY use a paid 4- or 8-vCPU runner when evidence supports the job's
 
 The change record MUST identify the job, owner, source revision, complete test/gate inventory, event and cache conditions, runner resources, observed durations and queue time, rounded execution cost, expected frequency, monthly cost increment and concurrency ceiling. Use three representative successful hosted observations for a new performance selection; retain failures and cancellations. Reuse valid measurements when restoring an identical validated tree instead of paying for a duplicate experiment.
 
+Runners with the same label or group can differ in speed. When observations show such a difference and a phase exists that the change under measurement does not affect, runs SHOULD be classified by that phase's duration and compared within each class, stating the classes and their bounds.
+
 Keep tests, correctness checks and the canonical root `just ci` contract. Do not remove tests, loosen timeouts or retries, or weaken cache trust to make a runner comparison pass. Report CPU, RAM, disk, image and source differences honestly.
 
 Cost-neutral improvements are preferable. Additional spend may be justified by meaningful waiting-time or resource benefits, but the responsible repository and budget owners must accept the explicit monthly increment through the existing review process. There is no universal minimum percentage improvement or additional approval hierarchy.
