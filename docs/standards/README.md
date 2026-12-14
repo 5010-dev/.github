@@ -13,6 +13,8 @@ repositories and engineering-system boundaries.
   defines the opt-in package-only authority for mixed package/service monorepos.
 - [Engineering documentation](./engineering-documentation/README.md) defines
   the organization arc42 documentation system.
+- [Security](./security/README.md) states the public security principles and
+  their status.
 
 Platform-specific requirements remain under the
 [platform contract index](../platform/README.md). Guides and templates are

@@ -9,6 +9,8 @@ explicitly; GitHub does not copy them into consumer repositories.
 
 ## Contents
 
+- [Security policy](./SECURITY.md)
+- [Security Standard](./docs/standards/security/README.md)
 - [Contribution policy](./CONTRIBUTING.md)
 - [Pull request template](./pull_request_template.md)
 - [Engineering documentation index](./docs/README.md)

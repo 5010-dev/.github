@@ -25,6 +25,7 @@ organization contracts are interpreted as described in
 - [Release and Versioning Standard](./standards/release-versioning/README.md)
 - [Protected package-tag publication profile](./standards/release-versioning/protected-package-tag.md)
 - [Engineering documentation standard](./standards/engineering-documentation/README.md)
+- [Security Standard](./standards/security/README.md)
 
 ## Guides
 

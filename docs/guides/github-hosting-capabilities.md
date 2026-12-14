@@ -1,6 +1,8 @@
 # GitHub hosting capability profile
 
-- Baseline: GitHub Free organization with private repositories
+- Baseline: GitHub Free-compatible controls; the `5010-dev` organization is on
+  GitHub Team, so protected branches and rulesets are available for its
+  private repositories
 - Standard: `2026.10`
 - Status: Informative platform capability mapping
 
