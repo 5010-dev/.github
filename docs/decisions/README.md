@@ -29,6 +29,7 @@ index.
 | [ADR-0032](./0032-reuse-approved-github-cli-authentication-for-package-installation.md) | Accepted | Reuse approved GitHub CLI authentication and route package access failures without PAT fallback |
 | [ADR-0033](./0033-adopt-a-common-ecs-task-revision-path.md) | Accepted | Adopt a common ECS task revision path |
 | [ADR-0034](./0034-adopt-pulumi-for-the-integrated-ecs-infrastructure-repository.md) | Accepted | Adopt Pulumi for the integrated ECS Infrastructure repository |
+| [ADR-0035](./0035-separate-public-security-principles-from-private-security-operations.md) | Accepted | Separate public security principles from private security operations |
 
 Organization standards and platform contracts hold the current normative view.
 ADRs explain why those views were accepted.
