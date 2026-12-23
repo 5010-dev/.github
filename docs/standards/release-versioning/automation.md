@@ -108,6 +108,38 @@ idempotently complete or verify only the exact source and version authorized by
 the branch merge or promotion. It does not require a parallel publication
 control plane.
 
+## Numbered service release publication
+
+A change of validated `main` that touches a unit's declared paths MUST publish a
+[numbered service release](./profiles.md#numbered-service-release) automatically,
+in three steps:
+
+1. **Reserve.** Reuse the draft or published release that already exists for the
+   same unit and source revision. Otherwise create a draft GitHub Release with
+   the next unused number. Drafts count as used. Reservation MUST be serialized
+   for each release unit in a queue that keeps every waiting run; later steps
+   for different numbers MAY run concurrently.
+2. **Build.** Build with the number and source revision embedded. When an
+   artifact for that number already exists in the registry or the draft, verify
+   that it carries the same source revision and reuse it. Do not rebuild or
+   overwrite it.
+3. **Publish.** Attach `release.json`, the change summary, and any required
+   archive to the draft, verify the recorded digests against the registry or the
+   archive, and publish.
+
+A retry for the same source revision MUST resume the same draft and number,
+including after the UTC date changes. An unfinished draft MUST be kept, so that
+its number is not given to another source revision. When the release is already
+published with matching contents, the workflow reports success without mutation.
+
+The unit's paths MUST be declared once, in `.github/release-units.json`, and that
+declaration MUST govern both the publication trigger and the change summary.
+
+A deployment workflow for a numbered service takes a number, resolves it to a
+published record, and deploys the recorded digests. Immediately before mutation
+it MUST confirm that the number is not
+[withdrawn](./lifecycle.md#withdrawn-service-releases).
+
 ## Native client distribution
 
 Native client automation MUST treat signed build production, store submission,

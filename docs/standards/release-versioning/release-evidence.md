@@ -82,9 +82,34 @@ from an owning research manifest rather than duplicate them in a general release
 record. The [research snapshot profile](./profiles.md#study-compendium-and-preregistration-snapshots)
 defines when an additional manifest or content digest is required.
 
-Routine internal service deployments MAY keep the change summary in a
-machine-readable deployment record. A human-readable note MUST be linked when a
-deployment changes a consumer or operations contract.
+A service that does not use numbered releases MAY keep the change summary of a
+routine internal deployment in a machine-readable deployment record. A
+human-readable note MUST be linked when a deployment changes a consumer or
+operations contract.
+
+## Numbered service release record
+
+The canonical record of a
+[numbered service release](./profiles.md#numbered-service-release) is a GitHub
+Release whose tag is the release number and points to the recorded source
+revision. It MUST contain:
+
+- a machine-readable manifest, `release.json`, with the release unit, number,
+  source revision, every artifact with its exact digest, and the database
+  migration and contract identifiers that the release carries when applicable;
+- the change summary for that unit, derived from the changes that touch the
+  unit's declared paths; and
+- for a static web application, the exact archive that is deployed.
+
+Each production deployment MUST create a GitHub deployment that records the
+number, target, and outcome. That record is history. The release that currently
+runs MUST be read from the runtime, because an infrastructure change or a failed
+rollout can make the latest deployment record differ from it.
+
+Deployment verification compares the running image digest with `release.json`.
+A static web deployment compares the checksum of the deployed archive instead. A
+service that intentionally runs no instance verifies the selected digest and has
+no running release to report.
 
 ## Authority of release surfaces
 
@@ -97,7 +122,7 @@ deployment changes a consumer or operations contract.
 | OCI digest | Exact container manifest or index identity | Mutable aliases remain discovery only |
 | Archive checksum | Exact distributed file identity | Platform and compatibility claims remain release metadata |
 | Native store or signed distribution record | Publication and rollout state for an exact platform build | Does not replace source, signed build, backend-contract, or customer communication evidence |
-| GitHub Release | Canonical distribution record only when the profile selects it | Is not required for every package, service, API, or IaC deployment |
+| GitHub Release | Canonical release record for numbered services, and for other artifacts only when the profile selects it | Does not prove deployment, and is not required for every package, API, or IaC deployment |
 | Deployment evidence | Observed environment selection and execution state | Does not replace independently versioned API or schema contracts |
 | Research snapshot, run, registry, or persistent archive record | Exact research artifact identity, lineage, status, and availability according to its owning system | Does not establish scientific validity or replace repository-local scientific authority |
 | Changelog, release note, or research revision note | Human-readable change, compatibility, or scientific-scope explanation | Does not replace registry, artifact, research-record, or deployment identity |
@@ -193,8 +218,8 @@ MAY strengthen the same outcome.
 
 ## Immutable release and research records
 
-When GitHub Releases are the canonical distribution record for binaries or
-archives, repository release immutability MUST be enabled. Automation MUST
+When GitHub Releases are the canonical record for binaries, archives, or numbered
+service releases, repository release immutability MUST be enabled. Automation MUST
 create a draft, attach and verify all intended assets and checksums, and only
 then publish the release.
 

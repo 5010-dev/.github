@@ -13,7 +13,7 @@ index.
 | [ADR-0004](./0004-adopt-arc42-engineering-documentation-system.md)     | Accepted               | Adopt arc42 as the canonical engineering documentation system |
 | [ADR-0005](./0005-adopt-ecs-service-delivery-workflow-envelope.md)     | Superseded in part by ADR-0033 | Adopt an ECS service delivery workflow envelope               |
 | [ADR-0006](./0006-adopt-developer-tooling-golden-path.md)              | Superseded in part by ADR-0022 | Adopt the organization Developer Tooling Golden Path |
-| [ADR-0007](./0007-adopt-release-and-versioning-standard.md)             | Accepted               | Adopt the organization Release and Versioning Standard        |
+| [ADR-0007](./0007-adopt-release-and-versioning-standard.md)             | Superseded in part by ADR-0036 | Adopt the organization Release and Versioning Standard        |
 | [ADR-0008](./0008-separate-artifact-components-from-native-dependency-roots.md) | Superseded in part by ADR-0022 | Separate artifact components from native dependency roots |
 | [ADR-0021](./0021-adopt-dependency-policy-compiler.md) | Superseded by ADR-0022 | Adopt the dependency policy compiler contract |
 | [ADR-0022](./0022-retire-golden-path-executable-tooling.md) | Superseded in part by ADR-0030 | Retire executable control plane and retain a repository-owned Golden Path |
@@ -30,6 +30,7 @@ index.
 | [ADR-0033](./0033-adopt-a-common-ecs-task-revision-path.md) | Accepted | Adopt a common ECS task revision path |
 | [ADR-0034](./0034-adopt-pulumi-for-the-integrated-ecs-infrastructure-repository.md) | Accepted | Adopt Pulumi for the integrated ECS Infrastructure repository |
 | [ADR-0035](./0035-separate-public-security-principles-from-private-security-operations.md) | Accepted | Separate public security principles from private security operations |
+| [ADR-0036](./0036-number-service-releases-by-default.md) | Accepted | Number service releases by default |
 
 Organization standards and platform contracts hold the current normative view.
 ADRs explain why those views were accepted.
