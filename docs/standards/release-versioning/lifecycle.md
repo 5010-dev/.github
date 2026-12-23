@@ -185,6 +185,23 @@ intent, recovery, completion, attempt-number, or retained-artifact contract. A
 prerelease defect requires a new prerelease version, and a final defect requires
 a new SemVer correction.
 
+### Withdrawn service releases
+
+A [numbered service release](./profiles.md#numbered-service-release) with a known
+defect, or one that a later database or contract change can no longer support,
+MUST be marked **withdrawn** in a repository-owned durable location that every
+deployment workflow reads.
+
+- A deployment workflow, including an emergency one, MUST refuse a withdrawn
+  number. A stated reason MUST NOT override the refusal.
+- Withdrawal does not stop a service that already runs the release and does not
+  delete its record or artifacts.
+- The defect is corrected by publishing and deploying a new number, not by
+  returning to an earlier one. Rollback of a failed rollout remains governed by
+  the [platform delivery standards](../../platform/README.md).
+
+### Other artifacts
+
 Database migrations are superseded by later migrations rather than deprecated,
 yanked, or deleted. Research records follow their correction, supersession, and
 withdrawal contract rather than package yanking semantics. Mutable container

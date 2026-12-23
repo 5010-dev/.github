@@ -36,7 +36,9 @@ surface classifies as breaking.
 ### Calendar Versioning
 
 A release unit MAY use Calendar Versioning when time is the primary meaning of a
-coordinated policy snapshot, support catalog, data release, or release train.
+coordinated policy snapshot, support catalog, data release, or release train. A
+service uses the calendar form defined by
+[Numbered service release](#numbered-service-release).
 CalVer MUST NOT be treated as a compatibility guarantee. A serialized contract
 with breaking evolution MUST maintain a separate compatibility epoch or schema
 major. A CalVer release unit MUST define its calendar resolution and a
@@ -77,7 +79,7 @@ permitted to rely.
 | --- | --- | --- | --- |
 | Registry package or library | Ecosystem-native SemVer | Native version, source SHA, registry or VCS distribution identity, and native integrity when provided | Public API or ABI, dependency range, runtime and platform support |
 | CLI, binary, archive, or installer | SemVer when a documented consumer contract exists | Version, source SHA, applicable tag, immutable distribution record, checksum | Flags, exit status, output, configuration, file format, and platform support |
-| Service or application | No automatic SemVer requirement; source or release sequence, CalVer, or product version only when meaningful | Source SHA, exact executable or OCI digest, and deployment record | API, event, configuration, operational, and data contracts tracked independently |
+| Service or application | [Numbered service release](#numbered-service-release) `<unit>-YYYY.MM.DD.N` by default; no automatic SemVer requirement | Release number, source SHA, exact executable or OCI digest, and deployment record | API, event, configuration, operational, and data contracts tracked independently |
 | Native client application | Platform-native user-facing version plus a platform-compliant build identifier | Source SHA, bundle or application identity, platform version and build identifiers, signed build identity, and store or distribution record | On-device behavior, persisted state and migration, deep links, authentication, backend contracts, and supported OS and device set |
 | OCI image | Human-readable immutable release tag MAY accompany publication | Manifest or index digest | Platform set, entry point, configuration, and exposed runtime behavior |
 | HTTP or RPC API | Compatibility major or ecosystem-native contract version | Contract revision plus producer deployment identity | Resources, methods, requests, responses, auth, errors, and promised behavior |
@@ -204,6 +206,49 @@ A mutable image alias such as `latest`, an environment name, or a source-SHA tag
 MAY aid discovery. It MUST NOT replace the OCI digest as the released container
 identity. API, event, schema, and database compatibility versions remain
 independent of the service deployment cadence.
+
+### Numbered service release
+
+A release unit deployed to production under this profile MUST be published as a
+numbered release unless the owning repository records in
+`.github/release-units.json` why a number adds nothing for that unit. That
+record is a profile selection, not a time-bounded [exception](./exceptions.md).
+IaC applications and stacks keep their [own profile](#iac-profiles).
+
+- The number is `<unit>-YYYY.MM.DD.N`: the release-unit name, the UTC date on
+  which the number was reserved, and a sequence that starts at 1 for each unit
+  and date. Operator screens SHOULD show the time in Korea Standard Time next to
+  it.
+- The number expresses order and identity. It MUST NOT be presented as a
+  compatibility version.
+- One number identifies one source revision and one set of artifacts. A number
+  MUST NOT be given to another source revision, even when its publication never
+  finished.
+- The number MUST be reserved before the build and embedded in the artifact with
+  the source revision, so the service can report it.
+- The service MUST report its number in the authenticated operator API, the
+  operator screen, and the startup log, wherever it has them. It MUST NOT expose
+  the number on an unauthenticated health endpoint.
+- An OCI image MUST carry the number as a registry tag for lookup. The digest in
+  the release record remains the image identity.
+- Several artifacts MAY share one number when they form one unit under
+  [Selecting a release unit](#selecting-a-release-unit). They are then built
+  from the same source revision every time.
+
+Publishing a number does not deploy it or change shared deployment state; the
+duties of the [ECS deployment contract](../../platform/ecs-deployment-contract.md)
+apply when a number is deployed. A repository MAY deploy each number immediately
+after publication or let an operator select one later.
+
+Database and contract changes MUST remain compatible with every number that is
+running or can still be deployed. A repository that needs to end compatibility
+with a number that no longer runs MUST first
+[withdraw](./lifecycle.md#withdrawn-service-releases) it. Withdrawal does not
+remove the duty to a number that still runs.
+
+Record contents, publication order, and recovery are defined in
+[Release records and evidence](./release-evidence.md#numbered-service-release-record)
+and [Release automation](./automation.md#numbered-service-release-publication).
 
 ## Native client application profile
 

@@ -274,7 +274,9 @@ Every production release must be traceable to its source commit, an applicable
 tag or ref or a repository-native release identifier, and its exact artifact
 or deployment identity. Git tags, GitHub Releases, changelog files, checksums,
 SBOMs, provenance, and attestations apply according to the artifact profile;
-they are not universal requirements for every deployment.
+they are not universal requirements for every deployment. A service deployed to
+production is by default a
+[numbered service release](https://github.com/5010-dev/.github/blob/main/docs/standards/release-versioning/profiles.md#numbered-service-release).
 
 ## Repository-specific instructions
 

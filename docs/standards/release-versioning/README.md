@@ -1,8 +1,8 @@
 # Release and Versioning Standard
 
 - Status: Accepted
-- Standard version: `2026.09.1`
-- Last reviewed: 2026-09-16
+- Standard version: `2026.12`
+- Last reviewed: 2026-12-23
 
 This standard defines how the `5010-dev` organization versions, identifies,
 publishes, evolves, and retires software, Infrastructure as Code, native client,
@@ -221,6 +221,7 @@ part of this standard.
 
 | Version | Normative change |
 | --- | --- |
+| `2026.12` | Publish production services by default as numbered releases with an immutable GitHub Release record; separate publication, deployment history, and the running release; add withdrawal that every deployment workflow enforces |
 | `2026.09.1` | Default local private GitHub npm installation to approved GitHub CLI OAuth reuse; distinguish login, scope consent, and administrator grants; prohibit PAT fallback and require a documented fresh installation path |
 | `2026.09` | Require exact-version registry installation, native integrity verification, and representative consumer use before completing a new or interrupted package publication; retain repository-owned implementation and existing access, adoption, and immutable-recovery boundaries |
 | `2026.08.10` | Use a job-scoped repository token as the default package-tag credential, preserve update/delete/non-fast-forward protection, and make dedicated App/PEM creator isolation optional rather than mandatory |
