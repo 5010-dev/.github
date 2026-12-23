@@ -200,6 +200,11 @@ deployment workflow reads.
   returning to an earlier one. Rollback of a failed rollout remains governed by
   the [platform delivery standards](../../platform/README.md).
 
+A unit that deploys each number immediately after publication MAY do without the
+mark when its deployment workflow refuses a number as soon as a newer one of the
+same unit is published. A number refused this way counts as withdrawn wherever
+this standard refers to withdrawal.
+
 ### Other artifacts
 
 Database migrations are superseded by later migrations rather than deprecated,
