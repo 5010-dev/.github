@@ -1,7 +1,7 @@
 # ECS service delivery workflow standard
 
 - Status: Accepted
-- Last updated: 2026-10-18
+- Last updated: 2026-12-24
 - Applies to: `5010-dev` service repositories that release application images
   to the shared AWS ECS platform, and the repository that executes the
   [common revision path](./ecs-deployment-contract.md#common-revision-path)
@@ -34,8 +34,8 @@ this standard does not establish that any service workflow conforms.
 
 This standard does not:
 
-- apply Infrastructure IaC state from a service release; a release requests
-  the common revision path without applying Infrastructure structure;
+- apply Infrastructure IaC state when a service deployment requests the
+  common revision path;
 - require one universal reusable workflow, composite action, or programming
   language;
 - require identical triggers, health endpoints, readiness gates, rollback
@@ -73,6 +73,15 @@ repository so one implementation change has one canonical documentation update.
 
 ## Terms
 
+- A **numbered service release** is the
+  [default for production services](../standards/release-versioning/profiles.md#numbered-service-release).
+  [Publication](../standards/release-versioning/automation.md#numbered-service-release-publication)
+  leaves shared deployment state (including SSM and ECS) unchanged. Deployment
+  selects a published number and uses its
+  [recorded image digest](../standards/release-versioning/release-evidence.md#numbered-service-release-record).
+  The deployment unit's
+  [`Released` state](./ecs-deployment-contract.md#released) describes current
+  inputs and can exist without a running service.
 - **Workflow orchestration:** GitHub event handling, job permissions, AWS
   authentication, concurrency, invocation, summaries, and notifications.
 - **Deployment implementation:** locally executable logic that validates,
@@ -85,7 +94,7 @@ repository so one implementation change has one canonical documentation update.
   slot: always its immutable image and, only where the mapping assigns
   behavior to the release, the command, entry point, and real-image liveness
   bound to that image, plus the explicitly documented runtime inputs a service
-  release is authorized to update. An image-only slot, such as an auxiliary
+  deployment is authorized to update. An image-only slot, such as an auxiliary
   container image, leaves its behavior with Infrastructure.
 - **Thin workflow:** a responsibility boundary, not a line-count target. GitHub
   Actions orchestrates while non-trivial deployment behavior is testable
@@ -195,9 +204,9 @@ The workflow MUST preserve both source provenance and deployment identity.
   MUST NOT establish the released image identity.
 - Before task-definition registration, the workflow MUST resolve and retain the
   immutable registry digest of the image it will deploy.
-- A successful release MUST leave shared deployment state and the registered
-  application container selecting the same policy-compliant immutable image
-  identity.
+- A successful provisioned-service deployment MUST leave shared deployment
+  state and the registered application container selecting the same
+  policy-compliant immutable image identity.
 - For a provisioned-service deployment, verification MUST compare the deployed
   named container with the expected digest. The presence of a source SHA in a
   mutable tag is provenance evidence, not a substitute for digest identity.
@@ -278,9 +287,9 @@ preserve Infrastructure-owned fields, including:
 - service-level networking, load balancers, discovery, placement, capacity,
   deployment controller, and desired-count policy.
 
-A service release MUST NOT apply a pending structural spec. When the actual
-structure no longer matches the applied spec, the release is blocked rather
-than reverting it.
+A service deployment MUST NOT apply a pending structural spec. A mismatch
+between the actual structure and the applied spec blocks deployment without
+reverting the structure.
 
 Service delivery MUST NOT create, repair, or broadly discover missing
 Infrastructure resources as a substitute for an Infrastructure deployment.
@@ -466,7 +475,7 @@ is satisfied.
 | Missing service       | fail, or stage immutable image state for later Infra creation                           | current-state classification, provisioning observation, shared-state version, skipped ECS phases, and operator-visible result |
 | Readiness             | no deploy gate, endpoint gate, internal probe, or semantic gate                         | selected health profile and exact evidence                                                                                    |
 | Zero scale or standby | accept intended `0/0`, standby, or operator-controlled state                            | applicable runtime modifiers                                                                                                  |
-| Rollback              | republish a previous release through the normal path, or forward-fix                   | inputs, trigger, verification, and partial-failure behavior                                                                   |
+| Rollback              | restore the previous image and bound behavior through the normal path, or forward-fix  | inputs, trigger, verification, and partial-failure behavior                                                                   |
 | Notification          | provider, audience, and failure policy                                                  | non-sensitive payload and job-result behavior                                                                                 |
 
 Variation does not permit weakening immutable digest identity, named-container
@@ -523,6 +532,14 @@ When the checklist evaluates a particular run, select exactly one outcome block.
 For that run, the staged-image block replaces, rather than supplements, the
 provisioned-service ECS block.
 
+For [numbered services](../standards/release-versioning/profiles.md#numbered-service-release),
+check the durable [withdrawal mark](../standards/release-versioning/lifecycle.md#withdrawn-service-releases).
+Only units deploying every number immediately may replace the mark with
+automatic refusal of older numbers as soon as the same unit publishes a
+newer one. Correct a defect by publishing and deploying a new number.
+[Failed rollout recovery](./ecs-deployment-contract.md#failed-in-progress-and-unknown-deployments)
+still follows the normal ECS path.
+
 ```markdown
 ### ECS service delivery conformance — common
 
@@ -530,6 +547,9 @@ provisioned-service ECS block.
 - [ ] Permissions are explicit; OIDC and expected AWS account are verified.
 - [ ] Mutating runs are collision-safe and all jobs and polls are bounded.
 - [ ] Source provenance is recorded and the published or deployed image identity uses an immutable digest.
+- [ ] For numbered services, publication leaves shared state and ECS unchanged. Deployment resolves the selected published number to the exact image digest in `release.json`.
+- [ ] For numbered services, every deployment path, including emergencies, rejects withdrawn numbers immediately before mutation without override.
+- [ ] For numbered production deployments, the GitHub Deployment records number, target, and outcome separately from approval and runtime verification.
 - [ ] Previous shared-state identity and either previous task-definition and named-container identities or an explicit `unprovisioned-service` observation are captured.
 - [ ] Deployment-unit current-state classification, ECS provisioning observation, and workflow terminal outcome are recorded separately.
 - [ ] The terminal outcome is explicitly reported as exactly one successful outcome (provisioned-service deployment, no-op, allowed staged-image result, or Infrastructure-only structural spec publication) or as a non-zero result.
@@ -545,6 +565,7 @@ provisioned-service ECS block.
 - [ ] Unchanged inputs on a stable service produce a no-op, a Service-only change reuses the selected revision, and unrelated units keep their selected revision.
 - [ ] A real image receives service-owned liveness; bootstrap `exit 0` is not retained.
 - [ ] Task revision, named-container digest, and ECS rollout convergence are verified.
+- [ ] For numbered services, the running image digest matches `release.json`. At intended `0/0`, verify the selected digest and report no running release.
 - [ ] Routing, readiness, semantic, zero-scale, and standby evidence follow the selected profile.
 
 ### Staged-image result
