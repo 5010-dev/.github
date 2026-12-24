@@ -239,6 +239,8 @@ part of this standard.
 
 The governing decision is
 [ADR-0007: Adopt the organization Release and Versioning Standard](../../decisions/0007-adopt-release-and-versioning-standard.md).
+[ADR-0036: Number service releases by default](../../decisions/0036-number-service-releases-by-default.md)
+supersedes parts of ADR-0007 decisions 2 and 10 for deployed services only.
 The common registry consumer verification requirement is established by
 [ADR-0031: Require registry package consumer verification](../../decisions/0031-require-registry-package-consumer-verification.md).
 The local package authentication and remediation contract is established by

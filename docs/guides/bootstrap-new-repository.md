@@ -20,7 +20,14 @@ change.
 3. Add a root Justfile with truthful `init`, `check`, and `ci` recipes.
 4. Add one repository-owned canonical CI workflow that runs `just ci` once.
 5. Add repository-owned release and deployment workflows only when the
-   repository has those boundaries.
+   repository has those boundaries. For a production service or application,
+   [choose the release unit](../standards/release-versioning/profiles.md#selecting-a-release-unit)
+   before the first production deployment. Default to a
+   [numbered release](../standards/release-versioning/profiles.md#numbered-service-release).
+   Declare its paths once in `.github/release-units.json` for publication and
+   change summaries. For an unnumbered unit, record the reason in that file.
+   Keep IaC stacks and packages on their
+   [own profiles](../standards/release-versioning/profiles.md#profile-requirements).
 6. Enable supported GitHub-native vulnerability visibility and a usable
    security remediation path. Routine version-update automation is optional;
    if adopted, choose its roots, cadence, grouping, owner, target branch, and

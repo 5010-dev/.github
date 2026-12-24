@@ -24,6 +24,11 @@ selector. Keep one operational owner for each dependency surface. Existing
 repository-owned `release-units.json` remains authoritative for its release
 units.
 
+For production services, apply the
+[service release checks](../golden-path/release-readiness.md#release-or-promotion)
+from the [next safe release](../standards/release-versioning/exceptions.md#existing-release-units)
+without renumbering or rewriting published history.
+
 If operational native roots are ambiguous, record only their stable ID,
 repository-relative path, and native profiles in
 `.github/golden-path-native-roots.yaml` using the
