@@ -1,10 +1,10 @@
 # Golden Path Agent-assisted application
 
 - Status: Supported
-- Package: `@5010-dev/golden-path-agent@1.1.0`
+- Package: `@5010-dev/golden-path-agent@1.1.1`
 - Visibility: Private
 - Owner: `5010-dev/engineering-tooling` maintainers
-- Last reviewed: 2026-10-18
+- Last reviewed: 2026-12-24
 - General support: [create an Engineering issue in Linear](https://linear.new?team=ENG) for triage by the `engineering-tooling` maintainers
 - Sensitive security reports: [follow the private tooling repository security policy](https://github.com/5010-dev/engineering-tooling/blob/main/SECURITY.md)
 
@@ -20,15 +20,22 @@ or replace the manual bootstrap, adoption, and retirement journeys.
 
 First follow the [central private-package installation guide](../guides/install-private-packages.md).
 Reuse an approved GitHub CLI browser/OAuth login and establish package-read scope,
-required organization approval, and package Read access. In that guide's scoped
-installation example, replace the illustrative `package_spec` value with
-`@5010-dev/golden-path-agent@1.1.0`, then run the whole example to check access
-and install that exact version.
+required organization approval, and package Read access. In the guide's scoped
+installation example, set `package_spec` to the exact coordinate for your task
+and run the whole example to check access and install that version.
 
-After that process exits, run the Skill commands without registry credentials
-in their environment:
+| Task | `package_spec` | Expected version |
+| --- | --- | --- |
+| Install or update to the current release | `@5010-dev/golden-path-agent@1.1.1` | `1.1.1` |
+| Roll back to the previous release | `@5010-dev/golden-path-agent@1.1.0` | `1.1.0` |
+
+After the scoped process exits, run these commands without registry credentials
+in their environment. Confirm that `--version` reports the expected version
+before installing and checking the Skill on both hosts.
 
 ```bash
+golden-path-agent --version
+golden-path-agent --help
 golden-path-agent skill install --host all
 golden-path-agent skill check --host all
 ```
@@ -59,12 +66,6 @@ Invocation is always explicit:
 Implicit invocation is disabled. Installing the host integration does not add
 the package to a consumer manifest or lock, pin a consumer version, or install a
 repository-managed runtime.
-
-Update or roll back by repeating the central guide's scoped installation example
-with the newer or prior exact package coordinate, then rerun
-`skill install --host all` and `skill check --host all` and start a new host
-session. The owning repository's installation guide keeps `1.0.1` as the
-reviewed previous coordinate for rollback.
 
 Do not use `latest`, a range, or another moving selector. Installation does not
 automatically regenerate repository files or open consumer upgrade pull
@@ -134,7 +135,18 @@ does not make the Agent or its package a source of normative policy.
 
 ## Release identity
 
-The current `1.1.0` package is identified by the following release evidence:
+**Current release (`1.1.1`)**
+
+| Evidence | Identity |
+| --- | --- |
+| Source commit | [`9db601546d5d376112e1d3dfca8ee1c917f707ce`](https://github.com/5010-dev/engineering-tooling/commit/9db601546d5d376112e1d3dfca8ee1c917f707ce) |
+| Source tag | [`golden-path-agent-v1.1.1`](https://github.com/5010-dev/engineering-tooling/releases/tag/golden-path-agent-v1.1.1) |
+| Publication workflow | [`51541923295`](https://github.com/5010-dev/engineering-tooling/actions/runs/51541923295) |
+| Package visibility | Private |
+| Package SHA-256 | `346d81957cc1e0933007ea9cffcc89ac510166d89f488abcd146abfd871c28f7` |
+| Registry SRI | `sha512-g6KZBTCBRjtnc9zZwHNY70TP/Jkg16aafLCO4cIhg5iVFh1IjiVHmcC418o4hh5vujKA3YcUMRcLWkrEQvz61g==` |
+
+**Previous release (`1.1.0`)**
 
 | Evidence | Identity |
 | --- | --- |
@@ -150,7 +162,7 @@ The owning repository's
 is the canonical record of its candidate, registry and host-acceptance evidence
 and remaining limits.
 
-The previous `1.0.1` package is identified by the following release evidence:
+**Historical release (`1.0.1`)**
 
 | Evidence | Identity |
 | --- | --- |
