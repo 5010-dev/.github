@@ -170,7 +170,7 @@ and remaining limits.
 | Source tag | [`golden-path-agent-v1.0.1`](https://github.com/5010-dev/engineering-tooling/tree/golden-path-agent-v1.0.1) |
 | Publication workflow | [`31758196133`](https://github.com/5010-dev/engineering-tooling/actions/runs/31758196133) |
 | Package visibility | Private |
-| Package SHA-256 | `a52dba9f89ff32eb07d58bf89c6f6724ca4dfce234bae633877f9be41bd801f7` |
+| Package SHA-256 | `580422f5fd827e0b43f216e82cb36560951d1e97f2c037cd7c415b778ffcb8db` |
 | Registry SRI | `sha512-nrvyu5OC4k4wZN6W9Gnis3T5v4JdTx3PiRjDjvrC1gFFnasMD2PmbeJ1bG4AzQUOJKpQhwfBN6TLm079gPT6jA==` |
 
 These identities document the published releases; they are not a machine
