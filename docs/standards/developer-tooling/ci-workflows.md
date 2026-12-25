@@ -28,9 +28,18 @@ outcomes to GitHub controls.
 
 ## Validate the promotion candidate
 
-The `dev` push workflow MUST produce a distinct promotion check on the actual
-landed commit, including direct commits and rebase merges. Record the current
-remote `main` SHA, candidate SHA and tested scope in the run. Run the
+Every repository in scope MUST provide a distinct promotion check. New
+repositories need it for their first promotion. Existing repositories MUST
+include it in their [CI adoption](../../guides/adopting-developer-tooling.md#4-own-ci-release-and-security-behavior)
+change. The check applies from that `dev` push, including its own promotion.
+Until then, keep every existing gate and verify successful validation of the
+landed candidate and full range against both remote tips during promotion
+review. Missing evidence still blocks promotion. Record adoption in the
+owning repository. Publishing this standard does not activate branch rules.
+
+The check MUST run on `dev` pushes for the actual landed commit, including
+direct commits and rebase merges. Record the current remote `main` SHA,
+candidate SHA and tested scope in the run. Run the
 [canonical gate](command-contract.md#check-and-ci) once per validation.
 Preserve required commit-range checks and trusted cache boundaries.
 
@@ -69,8 +78,10 @@ pass. Do not mask failures with `continue-on-error`.
 
 On GitHub where supported, maintainers MUST protect `dev` and `main` against
 deletion, force pushes and merge commits. Restrict `main` updates to authorized
-promoters and require the promotion result on the exact SHA. Keep update
-permission separate from checks and history protection, with no bypass for
+promoters. Require the promotion result on the exact SHA once the repository
+emits it and the [hosting checks](../../guides/github-hosting-capabilities.md#github-branch-rules-for-standard-repositories)
+confirm the rule works. Keep update permission separate from checks and
+history protection, with no bypass for
 the latter. Use distinct, stable check names and bind the expected app.
 A matching check name and app cannot prove workflow contents, range or branch
 origin. Review changes to these controls and verify the promotion source.
