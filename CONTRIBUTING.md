@@ -200,7 +200,7 @@ git switch dev
 git pull --ff-only origin dev
 
 # Run the repository's documented validation gates.
-# Verify the promotion result for the complete remote main..dev range.
+# Verify required results for the complete remote main..dev range.
 # Stop if either remote tip changes or required evidence is missing.
 
 git switch main

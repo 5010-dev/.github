@@ -50,8 +50,9 @@ control over workflow edits.
 Before activation, verify the complete path with existing evidence or a
 non-production target. Check a successful fast-forward by an authorized
 promoter, rejection of an unauthorized update, and rejection of missing or
-failed results even for the promoter. Include automation-created PRs where
-applicable. Confirm the effective rules and any bypass actors after activation.
+failed results even for the promoter. Include automation-created PRs and
+[retargeted security PRs](../golden-path/reference-examples.md#security-pr-routing)
+where applicable. Confirm the effective rules and any bypass actors after activation.
 Record owner, scope, evidence, review date and rollback condition locally.
 Never grant a temporary bypass to simulate success.
 

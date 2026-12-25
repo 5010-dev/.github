@@ -1,6 +1,8 @@
 name: CI
 
 on:
+  # A base edit alone does not start this check. See the security PR
+  # routing guidance in Golden Path reference examples before adoption.
   pull_request:
     branches: [dev]
   push:

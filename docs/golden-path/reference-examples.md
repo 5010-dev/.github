@@ -71,6 +71,9 @@ both push branches have trusted producers. Otherwise disable writes and review
 the [cache contract](../standards/developer-tooling/build-hygiene.md#cache-contract).
 Do not let a release depend on a parallel workflow finishing first.
 
+For PRs opened against another branch, check the
+[security PR routing case](#security-pr-routing) before requiring `PR quality`.
+
 ### When there are several required jobs
 
 Move the stable required name to a final job. Give the canonical job its own
@@ -107,6 +110,8 @@ compatible groups where they reduce review load, and keep runtime, major,
 pre-1.0, base-image, IaC, and release-impacting changes reviewable. The Golden
 Path does not prescribe a weekly cadence or numeric budget.
 
+### Security PR routing
+
 Dependabot security-update pull requests are based on the repository's default
 branch. The security-only example therefore omits `target-branch`; GitHub states
 that an entry with a non-default `target-branch` applies only to version updates.
@@ -116,6 +121,20 @@ request to `dev`, keep that workflow repository-owned, give it only
 `pull-requests: write`, authenticate the Dependabot head repository and branch,
 and verify final alert closure only after the fixed lock reaches the default
 branch. Security work never waits for routine grouping.
+
+The CI example listens for PRs targeting `dev`. Opening against `main` and
+changing only the base to `dev` leaves the PR without that check. A base edit
+is outside the [default PR events](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#pull_request).
+Even an explicit `edited` trigger cannot cover a change made with
+[`GITHUB_TOKEN`](https://docs.github.com/en/actions/concepts/security/github_token#when-github_token-triggers-workflow-runs).
+
+Before enabling a required PR check, verify that the repository's routing
+produces an eligible event on `dev`, such as `synchronize` on a head update
+or `reopened`. Complete any required run approval. Confirm the check passed
+on the current `dev` integration result. A
+[manual dispatch on the head](https://docs.github.com/en/pull-requests/how-tos/merge-and-close-pull-requests/troubleshooting-required-status-checks)
+cannot satisfy a PR ruleset. If the check is missing, fix the routing before
+activation. If already required, hold the merge until it passes.
 
 ## Ambiguous native roots
 
