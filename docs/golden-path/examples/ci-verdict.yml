@@ -1,0 +1,22 @@
+# Job fragment for a workflow with quality and browser jobs.
+verdict:
+  name: ${{ github.event_name == 'pull_request' && 'PR quality' || github.ref == 'refs/heads/dev' && 'Promotion CI' || 'Main quality' }}
+  if: ${{ always() }}
+  needs: [quality, browser]
+  permissions: {}
+  runs-on: ubuntu-24.04
+  timeout-minutes: 2
+  steps:
+    - name: Require exactly the selected work
+      env:
+        QUALITY: ${{ needs.quality.result }}
+        SELECTED: ${{ needs.quality.outputs.browser }}
+        BROWSER: ${{ needs.browser.result }}
+      shell: bash
+      run: |
+        set -eu
+        test "$QUALITY" = success
+        case "$SELECTED/$BROWSER" in
+          true/success|false/skipped) exit 0 ;;
+          *) exit 1 ;;
+        esac

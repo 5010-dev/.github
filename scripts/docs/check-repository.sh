@@ -43,6 +43,10 @@ required_sources=(
     docs/golden-path/examples/go.just
     docs/golden-path/examples/python.just
     docs/golden-path/examples/canonical-ci.yml
+    docs/golden-path/examples/ci-verdict.yml
+    docs/golden-path/examples/branch-history.json
+    docs/golden-path/examples/main-promotion.json
+    scripts/docs/check-ci-examples.rb
     docs/golden-path/examples/dependabot.yml
     docs/golden-path/examples/native-roots.yml
     docs/platform/README.md
@@ -53,6 +57,7 @@ required_sources=(
     docs/standards/README.md
     docs/standards/developer-tooling/README.md
     docs/standards/developer-tooling/command-contract.md
+    docs/standards/developer-tooling/ci-workflows.md
     docs/standards/developer-tooling/task-runner.md
     docs/standards/developer-tooling/toolchain-management.md
     docs/standards/developer-tooling/dependency-management.md
@@ -172,7 +177,14 @@ done < <(
         -type f -name '*.json' -print0
 )
 
+if ! actionlint "$repo_root/.github/workflows/docs.yml" "$repo_root/docs/golden-path/examples/canonical-ci.yml"; then
+    report "invalid GitHub Actions workflow or canonical example"
+fi
+
 if command -v ruby >/dev/null 2>&1; then
+    if ! ruby "$script_dir/check-ci-examples.rb"; then
+        report "inconsistent CI and ruleset examples"
+    fi
     while IFS= read -r -d '' yaml_file; do
         if ! ruby -e 'require "yaml"; YAML.parse_file(ARGV.fetch(0))' "$yaml_file" >/dev/null; then
             report "invalid YAML: ${yaml_file#"$repo_root"/}"

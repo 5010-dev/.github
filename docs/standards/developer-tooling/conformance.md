@@ -1,7 +1,7 @@
 # Developer Tooling conformance
 
 - Status: Accepted
-- Standard version: `2026.10`
+- Standard version: `2026.12`
 - Active central checker: none
 
 Conformance is the owning repository's reviewable agreement between the central
@@ -13,7 +13,9 @@ An applicable repository demonstrates conformance through:
 
 - truthful root commands;
 - native manifests, locks or integrity records, and exact toolchain selectors;
-- the repository's canonical CI running `just ci` once;
+- the repository's canonical CI running `just ci` once per validation and
+  [promotion evidence](./ci-workflows.md#validate-the-promotion-candidate)
+  for the landed SHA where the standard branch model applies;
 - release, deployment, and security evidence only when those outcomes apply;
   and
 - approved, bounded, expiring exceptions for unmet normative requirements.

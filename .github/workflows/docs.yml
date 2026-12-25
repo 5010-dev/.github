@@ -2,33 +2,15 @@ name: Documentation governance
 
 on:
   pull_request:
-    branches:
-      - main
-    paths:
-      - ".gitignore"
-      - "**/*.md"
-      - "**/*.json"
-      - "docs/golden-path/examples/**"
-      - "scripts/docs/**"
-      - "templates/engineering-documentation/**"
-      - ".github/workflows/docs.yml"
+    branches: [main]
   push:
-    branches:
-      - main
-    paths:
-      - ".gitignore"
-      - "**/*.md"
-      - "**/*.json"
-      - "docs/golden-path/examples/**"
-      - "scripts/docs/**"
-      - "templates/engineering-documentation/**"
-      - ".github/workflows/docs.yml"
+    branches: [main]
 
 permissions: {}
 
 concurrency:
-  group: docs-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  group: docs-${{ github.event_name }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   validate:
@@ -43,11 +25,12 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Install pinned Just parser
-        uses: taiki-e/install-action@cb33e69fad06166ca28a42b2575e4dadabf62ee8 # v2
+      - name: Install pinned documentation tools
+        uses: jdx/mise-action@7e36c90d9ab29c415a2384db3006f3ec8a8cc654 # v4.2.4
         with:
-          tool: just@1.57.0
-          fallback: none
+          version: 2026.9.4
+          install_args: just@1.57.0 actionlint@1.7.12
+          cache: false
 
       - name: Run canonical documentation gate
-        run: scripts/docs/check-repository.sh
+        run: mise exec just@1.57.0 actionlint@1.7.12 -- scripts/docs/check-repository.sh

@@ -1,7 +1,7 @@
 # Developer tooling command contract
 
 - Status: Accepted
-- Standard version: `2026.10`
+- Standard version: `2026.12`
 - Contract version: `golden-path/v1`
 
 This contract defines the stable commands that developers and CI use. Native
@@ -51,6 +51,9 @@ not implement.
 - Every required quality caller workflow MUST invoke root `just ci` or the
   exact same repository-owned implementation path. Running unrelated steps is
   not evidence that `just ci` ran.
+- Apply the [CI selection rules](./ci-workflows.md#keep-required-results-meaningful)
+  to separately named suites. Skipping the canonical gate for a path match
+  does not meet this contract.
 - External, credentialed, long-running, or destructive suites MUST use
   separately named commands such as `test-e2e` or a namespaced command.
 

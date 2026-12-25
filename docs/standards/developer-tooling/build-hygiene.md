@@ -1,7 +1,7 @@
 # Dependency and build hygiene
 
 - Status: Accepted
-- Standard version: `2026.10`
+- Standard version: `2026.12`
 
 This cross-cutting profile separates three applicability layers:
 
@@ -166,9 +166,10 @@ full commit SHAs, granting the job token no more than the save needs, keeping
 untrusted event text out of commands, and recording the allowed producers or
 the branch protection that narrows them are ways to show this. A scheduled run
 starts from the default branch's latest commit; a manual run qualifies only
-when everyone who can start it is an allowed producer. This standard requires
-neither branch protection nor pull-request-only updates, since direct commits
-to `dev` are allowed.
+when everyone who can start it is an allowed producer. This cache requirement
+also applies where direct commits to `dev` are allowed. See
+[branch protection](./ci-workflows.md#protect-the-update-and-the-release)
+for the separate promotion requirements.
 
 Separating reusable native stores from generated executable output means
 separating their requirements. An entry that holds executable output, such as

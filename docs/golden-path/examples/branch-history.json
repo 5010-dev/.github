@@ -1,0 +1,15 @@
+{
+  "name": "Protect standard branch history",
+  "target": "branch",
+  "enforcement": "disabled",
+  "bypass_actors": [],
+  "conditions": {
+    "repository_name": { "include": ["replace-with-reviewed-repository"], "exclude": [] },
+    "ref_name": { "include": ["refs/heads/dev", "refs/heads/main"], "exclude": [] }
+  },
+  "rules": [
+    { "type": "deletion" },
+    { "type": "non_fast_forward" },
+    { "type": "required_linear_history" }
+  ]
+}

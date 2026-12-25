@@ -92,6 +92,12 @@ exceptions. Do not copy an organization contract into individual repositories.
 A repository-specific exception must be explicit, justified, and linked to an
 architecture decision record or equivalent review.
 
+## CI and promotion checks
+
+Follow the [CI and promotion standard](https://github.com/5010-dev/.github/blob/main/docs/standards/developer-tooling/ci-workflows.md).
+Iterate locally, then push a reviewable change. Avoid duplicate work-branch and
+PR runs. A successful PR check does not cover a new rebase commit on `dev`.
+
 ## Choosing direct development or a pull request
 
 Direct commits to `dev` are allowed. They are commonly appropriate for small
@@ -194,6 +200,8 @@ git switch dev
 git pull --ff-only origin dev
 
 # Run the repository's documented validation gates.
+# Verify the promotion result for the complete remote main..dev range.
+# Stop if either remote tip changes or required evidence is missing.
 
 git switch main
 git pull --ff-only origin main
@@ -203,8 +211,10 @@ git push origin main
 git switch dev
 ```
 
-If the fast-forward merge fails, stop and resolve the branch divergence
-deliberately. Do not replace `--ff-only` with a merge commit.
+Immediately before pushing, confirm that the local candidate and both remote
+tips still match the verified source and base. Preserve repository-specific
+validation gates. If the fast-forward merge fails, stop and resolve the
+branch divergence deliberately. Do not replace `--ff-only` with a merge commit.
 
 Production hotfixes must not bypass the `dev` to `main` promotion flow without
 explicit maintainer direction.

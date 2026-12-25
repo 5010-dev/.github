@@ -1,7 +1,7 @@
 # Developer Tooling contract distribution
 
 - Status: Accepted
-- Standard version: `2026.10`
+- Standard version: `2026.12`
 
 ## Normative source
 

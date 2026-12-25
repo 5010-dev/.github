@@ -45,7 +45,9 @@ deterministic, non-interactive, fail-closed, and non-mutating.
 
 The repository owns its canonical quality workflow, exact runner and action
 pins, release flow, Dependabot or Renovate configuration, and security routing.
-Run canonical CI once. A central conformance job does not replay it.
+Follow the [CI standard](../standards/developer-tooling/ci-workflows.md).
+Run canonical CI once per validation. Check existing required names and
+[hosting controls](./github-hosting-capabilities.md) before changing triggers.
 
 Prefer GitHub-native controls or ecosystem-native validation. Add a custom
 validator only after a separate accepted decision proves repeated errors,
