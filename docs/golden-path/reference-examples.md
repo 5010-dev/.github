@@ -60,6 +60,30 @@ Review action and mise version pins at adoption time and update them through
 reviewable repository changes. A central conformance workflow must not call
 this workflow or run `just ci` again.
 
+Use the [CI and promotion checks](../standards/developer-tooling/ci-workflows.md)
+and [hosting profile](../guides/github-hosting-capabilities.md) together. The
+example uses one job per event. A PR tests the default integration ref. A
+`dev` push loads history, checks ancestry, records the full range and runs
+`Promotion CI` on the actual candidate. `Main quality` is a distinct result.
+Keep repository-specific checks over the full commit range where applicable.
+Set the timeout from actual clean runs. Use the example's cache writes only when
+both push branches have trusted producers. Otherwise disable writes and review
+the [cache contract](../standards/developer-tooling/build-hygiene.md#cache-contract).
+Do not let a release depend on a parallel workflow finishing first.
+
+### When there are several required jobs
+
+Move the stable required name to a final job. Give the canonical job its own
+distinct name. For example, `quality` runs `just ci` and emits a conservative
+`browser` selection of `true` or `false`. Its `browser` dependent runs the
+separately named suite only for `true`. Add the
+[verdict job](./examples/ci-verdict.yml) under `jobs` and include every
+required dependency. No duplicate quality run is necessary.
+
+Test the combined candidate when a failed code change is followed by prose.
+Ensure selected but skipped jobs, missing selection and upstream cancellation
+cannot produce a successful verdict. A single required job needs no aggregator.
+
 ## Dependabot starting point
 
 Dependabot is the default adapter when a repository chooses an automated

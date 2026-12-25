@@ -18,7 +18,8 @@ change.
 2. Add native manifests, locks or integrity records, and exact toolchain
    selectors.
 3. Add a root Justfile with truthful `init`, `check`, and `ci` recipes.
-4. Add one repository-owned canonical CI workflow that runs `just ci` once.
+4. Add one repository-owned [canonical CI workflow](../golden-path/reference-examples.md#repository-owned-canonical-ci).
+   Prove the required check is emitted before enabling branch rules.
 5. Add repository-owned release and deployment workflows only when the
    repository has those boundaries. For a production service or application,
    [choose the release unit](../standards/release-versioning/profiles.md#selecting-a-release-unit)

@@ -1,0 +1,22 @@
+{
+  "name": "Require validated promotion candidates",
+  "target": "branch",
+  "enforcement": "disabled",
+  "bypass_actors": [],
+  "conditions": {
+    "repository_name": { "include": ["replace-with-reviewed-repository"], "exclude": [] },
+    "ref_name": { "include": ["refs/heads/main"], "exclude": [] }
+  },
+  "rules": [
+    {
+      "type": "required_status_checks",
+      "parameters": {
+        "strict_required_status_checks_policy": false,
+        "do_not_enforce_on_create": false,
+        "required_status_checks": [
+          { "context": "Promotion CI", "integration_id": 15368 }
+        ]
+      }
+    }
+  ]
+}

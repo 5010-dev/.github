@@ -1,9 +1,9 @@
 # Developer Tooling Standard
 
 - Status: Accepted
-- Standard version: `2026.10`
+- Standard version: `2026.12`
 - Contract version: `golden-path/v1`
-- Last reviewed: 2026-12-11
+- Last reviewed: 2026-12-26
 - Owner: `5010-dev/.github` maintainers
 
 This standard defines organization defaults for repository-owned developer
@@ -74,6 +74,7 @@ unused capabilities.
 | [Dependency management](./dependency-management.md) | Native managers, manifests, locks, and frozen CI |
 | [Distribution](./distribution.md) | Contract-only source, repository ownership, and retired release meaning |
 | [Build hygiene](./build-hygiene.md) | Dependency automation, vulnerability, cache, SBOM, provenance, and platform rules |
+| [CI and promotion checks](./ci-workflows.md) | Trigger ownership, complete candidate validation and protected updates |
 | [CI runners](./ci-runners.md) | Standard-runner default, measured larger tiers, access, and cost responsibility |
 | [Runtime support](./runtime-support.md) | Runtime lifecycle and organization disposition |
 | [Conformance](./conformance.md) | Repository self-validation and evidence boundaries |
@@ -117,6 +118,10 @@ Existing repositories follow the
 the [retirement journey](../../guides/migrating-developer-tooling.md) when they
 still contain the executable control-plane footprint.
 No central registry tracks adoption.
+
+`2026.12` requires a distinct check on the integrated promotion candidate and
+separates update authority from required validation. The `golden-path/v1`
+command and native-root contracts are unchanged.
 
 `2026.10` clarifies the IaC profile for multi-project Pulumi workspaces:
 Pulumi projects, their stacks, and host-language dependency roots are distinct,
