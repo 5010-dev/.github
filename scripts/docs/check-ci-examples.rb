@@ -71,20 +71,23 @@ suites.product(["true", "false", "", "unknown"], results).each do |name, selecte
 end
 
 # Feed the example selector's outputs into the actual verdict.
-select_checks = lambda do |changes, expected|
-  out, log, status = Open3.capture3("python3", File.join(examples, "ci-impact.py"), stdin_data: changes)
+verify_selection = lambda do |source, expected, out, log, status|
   choices = out.lines.map { |line| line.chomp.split("=") }.to_h
   env = { "QUALITY" => "success" }
   suites.each do |name|
     needed = expected.include?(name)
     decision = needed ? "required" : "excluded"
-    abort "wrong #{name} selection for #{changes.inspect}: #{log}" unless
+    abort "wrong #{name} selection for #{source.inspect}: #{log}" unless
       status.success? && choices.fetch(name) == needed.to_s && log.include?("#{name} #{decision}")
     env["#{name.upcase}_SELECTED"] = choices[name]
     env[name.upcase] = needed ? "success" : "skipped"
   end
   verify.call(env, true)
   verify.call(env.merge("QUALITY" => "failure"), false)
+end
+select_checks = lambda do |changes, expected|
+  result = Open3.capture3("python3", File.join(examples, "ci-impact.py"), stdin_data: changes)
+  verify_selection.call(changes, expected, *result)
 end
 select_checks.call("server/contracts/api.json\0", %w[web server])
 select_checks.call("shared/fixture.json\0", %w[web server])
@@ -97,11 +100,21 @@ end
 # The same web change can have a different scope on a PR and on dev.
 range = job.fetch("steps").find { |s| s["name"] == "Verify the validation range" }
 abort "range verification must be unconditional" if range.key?("if") || range["continue-on-error"]
+abort "full suite must not depend on a change list" if
+  job.fetch("steps").any? { |s| s["run"].to_s.match?(/\bgit diff\b|ci-changes/) }
+
+# Run the optional fragments from the guide against the same verified endpoints.
+selection = File.read(File.join(root, "reference-examples.md")).split("### Selecting affected products", 2).fetch(1)
+diff = selection[/^```bash\n(.*?)^```/m, 1]
+split_job = YAML.safe_load(selection[/^```yaml\n(.*?)^```/m, 1])
+impact = split_job.fetch("steps").find { |s| s["id"] == "impact" }
 Dir.mktmpdir do |temp|
   dir = File.join(temp, "repo")
   Dir.mkdir(dir)
+  Dir.mkdir(File.join(temp, "scripts"))
+  FileUtils.cp(File.join(examples, "ci-impact.py"), File.join(temp, "scripts"))
   env = { "HOME" => temp, "PATH" => ENV.fetch("PATH"), "GIT_CONFIG_NOSYSTEM" => "1",
-          "RUNNER_TEMP" => temp, "GITHUB_STEP_SUMMARY" => File.join(temp, "summary"),
+          "GITHUB_STEP_SUMMARY" => File.join(temp, "summary"),
           "GITHUB_EVENT_NAME" => "push", "GITHUB_REF" => "refs/heads/dev" }
   git = lambda do |*args|
     out, error, status = Open3.capture3(env, "git", "-c", "user.name=Example", "-c", "user.email=ci@example.org",
@@ -120,7 +133,14 @@ Dir.mktmpdir do |temp|
     inputs = env.merge("GITHUB_SHA" => sha).merge(overrides)
     _, error, status = Open3.capture3(inputs, "/bin/bash", "-c", range.fetch("run"), chdir: dir, unsetenv_others: true)
     abort "unexpected range result for #{sha}: #{error}" unless status.success? == !expected.nil?
-    select_checks.call(File.binread(File.join(temp, "ci-changes")), expected) if expected
+    next unless expected
+
+    inputs.merge!("RUNNER_TEMP" => temp, "GITHUB_STEP_SUMMARY" => File::NULL, "GITHUB_OUTPUT" => "/dev/stdout")
+    _, error, status = Open3.capture3(inputs, "/bin/bash", "-c", range.fetch("run") + diff,
+                                     chdir: dir, unsetenv_others: true)
+    abort "failed to compare #{sha}: #{error}" unless status.success?
+    result = Open3.capture3(inputs, "/bin/bash", "-e", "-c", impact.fetch("run"), chdir: temp, unsetenv_others: true)
+    verify_selection.call(sha, expected, *result)
   end
 
   git.call("init", "-q")
@@ -129,6 +149,7 @@ Dir.mktmpdir do |temp|
   main = { "GITHUB_REF" => "refs/heads/main" }
   check_range.call(base, suites, main) # no parent or remote base
   abort "wrong main scope" unless File.read(summary) == "Full suite required on main for #{base}\n"
+  check_range.call(base, nil) # missing remote main
   git.call("update-ref", "refs/remotes/origin/main", base)
   server = commit.call("server/src/main")
   check_range.call(base, nil, main) # even a full run must verify the checkout
