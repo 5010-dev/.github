@@ -13,7 +13,10 @@ An applicable repository demonstrates conformance through:
 
 - truthful root commands;
 - native manifests, locks or integrity records, and exact toolchain selectors;
-- the repository's canonical CI running `just ci` once per validation and
+- one [canonical validation](./command-contract.md#check-and-ci) through root
+  `just ci` or its exact implementation, with
+  [scope and results](./ci-workflows.md#keep-required-results-meaningful)
+  for the integrated change and
   [promotion evidence](./ci-workflows.md#validate-the-promotion-candidate)
   for the landed SHA where the standard branch model applies;
 - release, deployment, and security evidence only when those outcomes apply;

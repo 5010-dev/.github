@@ -13,7 +13,7 @@ Re-verify current GitHub documentation before changing hosting controls.
 
 | Surface | Baseline use | Boundary |
 | --- | --- | --- |
-| GitHub Actions | Run repository-owned canonical CI through `just ci` once | A passing job does not prove that the platform blocks merge. |
+| GitHub Actions | Run one repository-owned [canonical validation](../standards/developer-tooling/command-contract.md#check-and-ci) through `just ci` | A passing job does not prove that the platform blocks merge. |
 | Repository Actions secrets | Forward only explicitly named secrets | Never use `secrets: inherit` as a default. |
 | OpenID Connect | Prefer short-lived credentials with exact repository, ref, and workflow claims | Cloud IAM and the repository workflow own authorization. |
 | Dependency graph | Enable where supported | It is an input, not complete vulnerability or license evidence. |

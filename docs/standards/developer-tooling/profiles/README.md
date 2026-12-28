@@ -64,6 +64,14 @@ The initial catalog supports:
 A repository implements only capabilities it actually has. An applicable
 profile may make a capability mandatory for an artifact type.
 
+## Scope of profile checks
+
+The [command contract](../command-contract.md#check-and-ci) defines which
+products a CI run covers. Apply each profile's full requirements to affected
+products, including consumers and shared workspaces. If a workspace check
+cannot safely be split, run it for the whole workspace. Product selection
+does not change supported targets, local commands or release requirements.
+
 ## Polyglot repositories
 
 A polyglot repository MAY select multiple profiles and independent native build

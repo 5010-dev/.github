@@ -1,8 +1,8 @@
-# Job fragment for a workflow with quality and browser jobs.
+# Job fragment for a workflow with common checks and three selectable suites.
 verdict:
   name: ${{ github.event_name == 'pull_request' && 'PR quality' || github.ref == 'refs/heads/dev' && 'Promotion CI' || 'Main quality' }}
   if: ${{ always() }}
-  needs: [quality, browser]
+  needs: [quality, docs, web, server]
   permissions: {}
   runs-on: ubuntu-24.04
   timeout-minutes: 2
@@ -10,13 +10,22 @@ verdict:
     - name: Require exactly the selected work
       env:
         QUALITY: ${{ needs.quality.result }}
-        SELECTED: ${{ needs.quality.outputs.browser }}
-        BROWSER: ${{ needs.browser.result }}
+        DOCS_SELECTED: ${{ needs.quality.outputs.docs }}
+        DOCS: ${{ needs.docs.result }}
+        WEB_SELECTED: ${{ needs.quality.outputs.web }}
+        WEB: ${{ needs.web.result }}
+        SERVER_SELECTED: ${{ needs.quality.outputs.server }}
+        SERVER: ${{ needs.server.result }}
       shell: bash
       run: |
         set -eu
         test "$QUALITY" = success
-        case "$SELECTED/$BROWSER" in
-          true/success|false/skipped) exit 0 ;;
-          *) exit 1 ;;
-        esac
+        verify() {
+          case "$1/$2" in
+            true/success|false/skipped) return 0 ;;
+            *) exit 1 ;;
+          esac
+        }
+        verify "$DOCS_SELECTED" "$DOCS"
+        verify "$WEB_SELECTED" "$WEB"
+        verify "$SERVER_SELECTED" "$SERVER"

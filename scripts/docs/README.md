@@ -16,8 +16,9 @@ reference examples, local Markdown links, trailing whitespace, JSON syntax,
 YAML syntax through Ruby's standard parser, TOML syntax through Python
 `tomllib`, Just example syntax through Just itself, shell syntax, and the
 engineering-documentation scaffold. It also lints the workflow and CI example with
-actionlint and checks the disabled ruleset examples and optional verdict
-against their documented inputs. Use the pinned tools above and compatible
+actionlint and checks the disabled ruleset examples. It exercises the example
+range check, optional product selection and final verdict with temporary Git
+history and synthetic job results. Use Git, the pinned tools above and compatible
 `python3` and `ruby` commands.
 
 The gate does not execute a Golden Path binary or any reference-example recipe,
