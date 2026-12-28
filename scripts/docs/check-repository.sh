@@ -43,6 +43,7 @@ required_sources=(
     docs/golden-path/examples/go.just
     docs/golden-path/examples/python.just
     docs/golden-path/examples/canonical-ci.yml
+    docs/golden-path/examples/ci-impact.py
     docs/golden-path/examples/ci-verdict.yml
     docs/golden-path/examples/branch-history.json
     docs/golden-path/examples/main-promotion.json

@@ -25,7 +25,9 @@ checklist is guidance, not a central approval queue.
 ## Validation and review
 
 - [ ] The owning repository's canonical CI prepares locked dependencies and
-      runs `just ci` once.
+      runs the [`just ci` gate](../standards/developer-tooling/command-contract.md#check-and-ci)
+      once. When split across jobs, the final result covers all selected work
+      and the run explains every exclusion.
 - [ ] For a standard promotion, the current remote base, landed candidate
       and full change range match the [required validation evidence](../standards/developer-tooling/ci-workflows.md#validate-the-promotion-candidate).
       Release-specific checks precede any publication or deployment.

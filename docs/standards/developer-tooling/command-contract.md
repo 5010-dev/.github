@@ -16,7 +16,7 @@ Every applicable repository MUST provide a discoverable root `justfile` with:
 | --- | --- | --- |
 | `just init` | MUST | Repeatedly prepares repository-local dependencies, declared development tools, and hooks. It MUST NOT mutate production/shared state or require production secrets. |
 | `just check` | MUST | Runs the canonical local, non-mutating quality gate. It MAY write ignored caches and isolated test artifacts, but MUST NOT modify tracked source or shared external state. |
-| `just ci` | MUST | Runs `check` through the same implementation path and adds applicable clean build, package, generated-artifact, or other deterministic CI validation. It MUST NOT deploy, release, or mutate production. |
+| `just ci` | MUST | Runs the `check` implementation for the [required scope](#check-and-ci) and adds applicable clean build, package, generated-artifact, or other deterministic CI validation. It MUST NOT deploy, release, or mutate production. |
 
 The following commands become MUST requirements when their capability exists or
 the selected profile requires them:
@@ -35,8 +35,13 @@ not implement.
 
 ## `check` and `ci`
 
-- `check` MUST be complete enough for normal local iteration.
-- `ci` MUST call `check` or the same underlying implementation.
+- `just check` MUST remain complete for normal local iteration. Without an
+  explicit CI selection, `just ci` MUST run the full gate.
+- `ci` MUST call `check` or the same underlying implementation for the required
+  scope. Under the [CI selection rules](./ci-workflows.md#keep-required-results-meaningful),
+  a repository MAY omit unaffected products from both the `check` and added CI
+  work. Keep common checks and every applicable check, build and matrix for
+  selected products. Preserve locked inputs and mandatory release checks.
 - Both commands MUST be non-interactive and MUST fail when a required gate is
   not established.
 - Formatting, lint fixes, code generation, migrations, deployment, publication,
@@ -48,12 +53,11 @@ not implement.
   job or reusable-workflow boundaries MAY satisfy this requirement.
 - Quality CI SHOULD be thin orchestration that prepares the exact environment
   and calls `just ci`; workflow YAML SHOULD NOT reimplement the quality graph.
-- Every required quality caller workflow MUST invoke root `just ci` or the
-  exact same repository-owned implementation path. Running unrelated steps is
-  not evidence that `just ci` ran.
-- Apply the [CI selection rules](./ci-workflows.md#keep-required-results-meaningful)
-  to separately named suites. Skipping the canonical gate for a path match
-  does not meet this contract.
+- Every required quality workflow MUST run root `just ci` or its exact
+  repository-owned implementation once per validation, including prose-only
+  changes. Separate jobs MAY invoke the command for disjoint parts that
+  together run the gate once and produce one final result. No part alone
+  establishes the gate. A path match MUST NOT skip the gate.
 - External, credentialed, long-running, or destructive suites MUST use
   separately named commands such as `test-e2e` or a namespaced command.
 
@@ -92,7 +96,7 @@ Repository review and canonical CI verify:
 - the root Justfile and base recipe presence;
 - profile-required command presence without successful no-ops;
 - non-mutating `check`, `ci`, format-check, lint, and typecheck paths;
-- `ci` composition through `check`;
+- `ci` composition through `check` or its implementation for the required scope;
 - separation of deployment/release mutation;
 - deterministic repository-local imports, modules, and scripts;
 - quality caller workflows' use of `just ci` without a second central quality

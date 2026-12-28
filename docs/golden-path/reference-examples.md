@@ -62,10 +62,13 @@ this workflow or run `just ci` again.
 
 Use the [CI and promotion checks](../standards/developer-tooling/ci-workflows.md)
 and [hosting profile](../guides/github-hosting-capabilities.md) together. The
-example uses one job per event. A PR tests the default integration ref. A
-`dev` push loads history, checks ancestry, records the full range and runs
-`Promotion CI` on the actual candidate. `Main quality` is a distinct result.
-Keep repository-specific checks over the full commit range where applicable.
+example runs the full suite in one job per event. A PR tests the integration
+commit and compares it to its base parent. A `dev` push checks ancestry and
+linear history from the fetched remote `main` through the landed SHA, records
+that range and compares its endpoint trees. Keep any other history checks over
+all those commits. Before fast-forwarding, match that successful `Promotion CI`
+and range to both current remote tips. If either moved, verify the new range.
+`Main quality` is a distinct result.
 Set the timeout from actual clean runs. Use the example's cache writes only when
 both push branches have trusted producers. Otherwise disable writes and review
 the [cache contract](../standards/developer-tooling/build-hygiene.md#cache-contract).
@@ -74,18 +77,72 @@ Do not let a release depend on a parallel workflow finishing first.
 For PRs opened against another branch, check the
 [security PR routing case](#security-pr-routing) before requiring `PR quality`.
 
+### Selecting affected products
+
+Keep the full example unchanged if every run needs all checks. For an optional
+split, consider a repository with independent web and server builds. The web
+app consumes server contracts and embeds some documentation. Only guide
+Markdown is plain prose here. CI and common build inputs live outside the
+listed directories. Adapt the [example selector](./examples/ci-impact.py)
+to actual inputs and consumers in the owning repository.
+
+| Change in the compared trees | Checks in addition to common checks | Excluded |
+| --- | --- | --- |
+| Ordinary prose in `docs/guides/*.md` | Docs | Web, server |
+| `web/src/` alone | Web | Docs, server |
+| `server/src/` alone | Server | Docs, web |
+| Unpromoted server change followed by prose on `dev` | Server and docs | Web |
+| Unpromoted server change followed by web work on `dev` | Server and web | Docs |
+| `server/contracts/` or `shared/` | Server and web | Docs |
+| Markdown in `docs/embedded/` | Docs and web | Server |
+| Delete a server source file and move a web Markdown file to the guides | Server, web and docs | None |
+| CI definition, common build environment, unknown path or incomplete list | All | None |
+
+Use the canonical example's complete NUL-delimited diff. Disabling rename
+detection gives both old and new paths. A truncated API response can end at
+a valid path boundary, so never feed a capped list to this selector. Select
+everything if completeness is uncertain. Here an empty input, including on
+`main`, selects everything. A range or selector step failure fails the job.
+
 ### When there are several required jobs
 
-Move the stable required name to a final job. Give the canonical job its own
-distinct name. For example, `quality` runs `just ci` and emits a conservative
-`browser` selection of `true` or `false`. Its `browser` dependent runs the
-separately named suite only for `true`. Add the
-[verdict job](./examples/ci-verdict.yml) under `jobs` and include every
-required dependency. No duplicate quality run is necessary.
+Rename the canonical job to `quality` with a distinct display name. In that
+job, after range verification and Python setup, run the owned copy and expose
+its decisions as job outputs. The step logs why each suite runs or is excluded.
 
-Test the combined candidate when a failed code change is followed by prose.
-Ensure selected but skipped jobs, missing selection and upstream cancellation
-cannot produce a successful verdict. A single required job needs no aggregator.
+```yaml
+outputs:
+  docs: ${{ steps.impact.outputs.docs }}
+  web: ${{ steps.impact.outputs.web }}
+  server: ${{ steps.impact.outputs.server }}
+steps:
+  # Keep checkout, range verification and tool setup above this step.
+  - id: impact
+    shell: bash
+    run: python3 scripts/ci-impact.py < "$RUNNER_TEMP/ci-changes" >> "$GITHUB_OUTPUT"
+  # Keep the locked install and run the common checks unconditionally.
+  - run: just ci
+    env:
+      CI_PART: common
+```
+
+For example, implement a repository-local `CI_PART` choice in root `just ci`.
+Run the full suite by default and reject unknown parts.
+Use the same locked setup and checkout SHA for `docs`, `web` and `server`.
+Each job needs `quality` and runs its part only when selected, for example
+`if: needs.quality.outputs.web == 'true'` with `CI_PART=web`. Together these
+jobs run the gate once. Keep each selected product's full profile checks.
+
+Move the stable required name to the [verdict job](./examples/ci-verdict.yml).
+It requires a successful `quality`, an explicit decision per suite and the
+matching result. A failed, cancelled or absent selection cannot authorize
+skips. Test the combined candidate even if an earlier server run passed.
+A single unconditional job needs no aggregator.
+
+For example, if a run tested `M..D` and remote `main` advances to `N`, even a
+successful result on `D` cannot establish `N..D`. The same applies if `dev`
+moves. Never substitute the last push, a previously green `dev` or the PR
+result for the new range.
 
 ## Dependabot starting point
 

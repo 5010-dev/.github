@@ -13,7 +13,9 @@ Every active buildable repository starts with:
 2. native manifests and locks or integrity records;
 3. truthful root `just init`, `just check`, and `just ci` recipes;
 4. one repository-owned canonical CI workflow that prepares locked
-   dependencies and runs `just ci` once;
+   dependencies and runs the
+   [`just ci` gate](../standards/developer-tooling/command-contract.md#check-and-ci)
+   once across all jobs;
 5. repository-owned security visibility and remediation, plus optional
    repository-owned routine dependency automation; and
 6. release or deployment automation only for boundaries the repository

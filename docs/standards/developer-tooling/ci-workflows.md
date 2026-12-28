@@ -16,8 +16,8 @@ outcomes to GitHub controls.
   that depend on the hosted environment. A local pass cannot substitute for
   a required remote result.
 - A repository MUST avoid running the same quality suite on both a work-branch
-  push and its PR. Prefer the PR's integration result. If CI checks the head
-  alone, the repository MUST still verify the integrated change.
+  push and its PR. PR validation MUST test the integration result and assess
+  the change against its target base. A head-only result is insufficient.
 - Cancel superseded quality runs for the same PR. A newer `dev` run MAY replace
   an earlier one only if it covers the full outstanding change and no
   per-commit result is needed. Do not cancel required `main` checks, publication,
@@ -43,12 +43,13 @@ candidate SHA and tested scope in the run. Run the
 [canonical gate](command-contract.md#check-and-ci) once per validation.
 Preserve required commit-range checks and trusted cache boundaries.
 
-For checks that depend on the change, use the entire range from that `main` to
-the candidate. Require `main` to be an ancestor. Compare the two trees for file
-impact and inspect all intervening commits for history rules. The previous
-push, a PR head, or a matching tree alone is insufficient. For example, if a
-browser change fails and the next push edits prose, browser tests still have
-to pass on the combined candidate.
+Require that `main` is an ancestor of the candidate. Check every intervening
+commit for history rules and compare the two endpoint trees for file impact.
+The last push and the last successful `dev` commit MUST NOT replace the remote
+`main` base. Run all required checks for this range on the landed SHA. Never
+credit a previous success from another validation, even for an identical tree.
+If a server change remains unpromoted, a subsequent web or prose edit still
+requires server checks on the combined candidate.
 
 Before [fast-forward promotion](../../../CONTRIBUTING.md#promoting-dev-to-main),
 the promoter MUST verify the successful run and its scope against both current
@@ -59,20 +60,38 @@ work around unavailable CI.
 
 ## Keep required results meaningful
 
-Keep `just ci` even for a prose-only change. A repository MAY select separately
-named expensive suites with its existing build tools or path rules. Include
-both sides of moves, deletions, shared dependencies, toolchain and workflow
-changes, executable or generated inputs and contract consumers. A Markdown
-file can be a build input. If a file list is incomplete or impact is uncertain,
-run the full suite. Do not add a second dependency graph for CI.
+A required workflow MUST start for every event it gates. Always run the
+[canonical gate](./command-contract.md#check-and-ci) and report the final
+result. A repository MAY keep running the full suite without a selector.
 
-A required workflow MUST start for every event it gates. Put selection inside
-the workflow. Use a single unconditional job when possible. For multiple jobs,
-the final check MUST run even on dependency failure, require successful
-classification and compare every expected result with the selection. Only
-explicitly excluded jobs may be skipped. Missing, cancelled, neutral or skipped
-required work cannot count as success. Require every selected matrix leg to
-pass. Do not mask failures with `continue-on-error`.
+Repositories MAY select product checks inside `just ci` and separately named
+suites using their existing build tools or reviewed path rules. Keep selection
+inside the workflow. Do not create a second dependency graph for CI.
+
+- Always run repository-wide checks. Add documentation checks for prose and
+  all applicable profile checks for each affected product. Ordinary prose
+  alone needs no product checks. An isolated web or server change needs only
+  that product and the common checks. Keep any stricter repository requirements.
+- Take the union across all changed paths, including deletions and both sides
+  of moves. Follow shared contracts, fixtures, dependencies, generated and
+  executable inputs through to all affected consumers. Markdown embedded in
+  a product build counts as a build input.
+- Run the full suite for changes to CI definitions (including selection
+  logic) or the common build environment. Do the same for an incomplete
+  change list or uncertain impact.
+- Record the base, candidate, selected checks and reasons for exclusions or
+  full coverage in the run. See the [worked examples](../../golden-path/reference-examples.md#selecting-affected-products).
+
+A deliberate full selection is valid only for a verified range. Missing or
+mismatched revisions, incomplete required history, a failed selector or a
+missing decision MUST block success even if tests pass.
+
+Use a single unconditional job when possible. With multiple jobs the final
+check MUST run even on dependency failure and verify the selection and every
+expected result. Require success for common work and each selected check,
+including every selected matrix leg. Only explicitly excluded jobs may be
+skipped. Failed, cancelled, missing, neutral or skipped required work MUST
+block success. Do not mask failures with `continue-on-error`.
 
 ## Protect the update and the release
 
@@ -105,6 +124,9 @@ report conformance.
 
 First remove redundant triggers. Compare [gross job cost and net charges](ci-runners.md#cost-and-review),
 attempts, cancellations and time to a PR result by change type and runner.
+Report which checks were omitted, elapsed workflow time and the sum of job
+durations separately. Parallel work can increase that sum without delaying the
+result. Distinguish measured runs from simulations and billing evidence.
 Include abandoned work and repeated checks of long-lived branches. Confirm
 that failures still block the relevant action. Record scope and any
 [exceptions](exceptions.md) in the owning repository. Keep billing data private.

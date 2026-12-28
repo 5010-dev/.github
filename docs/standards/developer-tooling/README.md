@@ -3,7 +3,7 @@
 - Status: Accepted
 - Standard version: `2026.12`
 - Contract version: `golden-path/v1`
-- Last reviewed: 2026-12-26
+- Last reviewed: 2026-12-28
 - Owner: `5010-dev/.github` maintainers
 
 This standard defines organization defaults for repository-owned developer
@@ -120,8 +120,10 @@ still contain the executable control-plane footprint.
 No central registry tracks adoption.
 
 `2026.12` requires a distinct check on the integrated promotion candidate and
-separates update authority from required validation. The `golden-path/v1`
-command and native-root contracts are unchanged.
+separates update authority from required validation. Repositories may
+[select affected products](./ci-workflows.md#keep-required-results-meaningful)
+within the `golden-path/v1` root commands. Existing workflows can keep running
+the full suite. Command names and the native-root schema are unchanged.
 
 `2026.10` clarifies the IaC profile for multi-project Pulumi workspaces:
 Pulumi projects, their stacks, and host-language dependency roots are distinct,
