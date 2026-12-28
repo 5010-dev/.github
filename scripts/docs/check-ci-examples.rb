@@ -184,6 +184,20 @@ Dir.mktmpdir do |temp|
   abort "wrong PR range" unless File.readlines(summary).last == "Range #{prose}..#{merged}\n"
   check_range.call(merged, nil, pr.merge("PR_BASE" => base))
   check_range.call(merged, nil, pr.merge("PR_HEAD" => server))
+  check_range.call(merged, nil, pr.merge("PR_BASE" => web, "PR_HEAD" => prose))
+
+  # Keep the event SHAs correct but hide one loose commit in this temporary repo.
+  [[prose, pr], [web, pr], [merged, main]].each do |sha, event|
+    object = File.join(dir, ".git", "objects", sha[0, 2], sha[2..-1])
+    hidden = File.join(temp, "hidden-commit")
+    File.rename(object, hidden)
+    begin
+      check_range.call(merged, nil, event)
+    ensure
+      File.rename(hidden, object)
+    end
+  end
+
   check_range.call(commit.call("docs/guides/later.md"), nil) # earlier merge in the promotion history
 
   # A later guide edit must not hide a shared contract's ignored gitlink.

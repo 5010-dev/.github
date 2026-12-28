@@ -36,10 +36,12 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          candidate=$(git rev-parse --verify 'HEAD^{commit}')
+          test "$candidate" = "$GITHUB_SHA"
           case "$GITHUB_EVENT_NAME/$GITHUB_REF" in
             pull_request/refs/pull/*/merge)
-              test "$(git show -s --format=%P HEAD)" = "$PR_BASE $PR_HEAD"
+              integration=$(git rev-list -1 --parents HEAD)
+              test "$integration" = "$GITHUB_SHA $PR_BASE $PR_HEAD"
               base=$PR_BASE
               ;;
             push/refs/heads/dev)
