@@ -79,12 +79,20 @@ inside the workflow. Do not create a second dependency graph for CI.
 - Run the full suite for changes to CI definitions (including selection
   logic) or the common build environment. Do the same for an incomplete
   change list or uncertain impact.
-- Record the base, candidate, selected checks and reasons for exclusions or
-  full coverage in the run. See the [worked examples](../../golden-path/reference-examples.md#selecting-affected-products).
+- PRs and `dev` pushes MUST verify and record their ranges even when all
+  checks run. For PRs, use the target base SHA and the integration SHA.
+  For promotion, cover the full range from the current remote `main` SHA
+  through the landed `dev` SHA.
+- When selecting checks by impact, verify the range and record the base and
+  candidate SHAs, selected checks and reasons for exclusions or full coverage
+  in the run. See the [worked examples](../../golden-path/reference-examples.md#selecting-affected-products).
+- When CI always runs the full suite on `main` pushes, the run need only show
+  the verified candidate SHA and that the full suite ran. There is no need to
+  compute or record a base SHA or diff range for impact selection.
 
-A deliberate full selection is valid only for a verified range. Missing or
-mismatched revisions, incomplete required history, a failed selector or a
-missing decision MUST block success even if tests pass.
+Missing or mismatched required revisions, incomplete required history, a
+failed selector or a missing selection decision MUST block success even if
+tests pass.
 
 Use a single unconditional job when possible. With multiple jobs the final
 check MUST run even on dependency failure and verify the selection and every

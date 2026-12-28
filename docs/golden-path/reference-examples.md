@@ -63,12 +63,17 @@ this workflow or run `just ci` again.
 Use the [CI and promotion checks](../standards/developer-tooling/ci-workflows.md)
 and [hosting profile](../guides/github-hosting-capabilities.md) together. The
 example runs the full suite in one job per event. A PR tests the integration
-commit and compares it to its base parent. A `dev` push checks ancestry and
-linear history from the fetched remote `main` through the landed SHA, records
-that range and compares its endpoint trees. Keep any other history checks over
-all those commits. Before fast-forwarding, match that successful `Promotion CI`
-and range to both current remote tips. If either moved, verify the new range.
-`Main quality` is a distinct result.
+commit, compares it to its base parent and records that range. A `dev` push
+checks ancestry and linear history from the fetched remote `main` through the
+landed SHA, records that range and compares its endpoint trees. Keep any other
+history checks over all those commits. Before fast-forwarding, match that
+successful `Promotion CI` and range to both current remote tips. If either
+moved, verify the new range.
+
+On a `main` push, the summary identifies the verified SHA and the full suite
+required for it. The distinct `Main quality` result shows whether that suite
+passed. No impact diff is needed.
+
 Set the timeout from actual clean runs. Use the example's cache writes only when
 both push branches have trusted producers. Otherwise disable writes and review
 the [cache contract](../standards/developer-tooling/build-hygiene.md#cache-contract).

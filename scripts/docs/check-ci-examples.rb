@@ -125,8 +125,13 @@ Dir.mktmpdir do |temp|
 
   git.call("init", "-q")
   base = commit.call("README.md")
+  summary = File.join(temp, "summary")
+  main = { "GITHUB_REF" => "refs/heads/main" }
+  check_range.call(base, suites, main) # no parent or remote base
+  abort "wrong main scope" unless File.read(summary) == "Full suite required on main for #{base}\n"
   git.call("update-ref", "refs/remotes/origin/main", base)
   server = commit.call("server/src/main")
+  check_range.call(base, nil, main) # even a full run must verify the checkout
   check_range.call(server, %w[server])
   prose = commit.call("docs/guides/intro.md")
   check_range.call(prose, %w[docs server])
@@ -137,7 +142,6 @@ Dir.mktmpdir do |temp|
   git.call("update-ref", "refs/remotes/origin/main", web)
   docs = commit.call("docs/guides/start.md")
   check_range.call(docs, %w[docs])
-  summary = File.join(temp, "summary")
   abort "wrong promotion base" unless File.readlines(summary).last == "Range #{web}..#{docs}\n"
   git.call("update-ref", "refs/remotes/origin/main", base)
   check_range.call(docs, suites)
@@ -156,6 +160,7 @@ Dir.mktmpdir do |temp|
   pr = { "GITHUB_EVENT_NAME" => "pull_request", "GITHUB_REF" => "refs/pull/1/merge",
          "PR_BASE" => prose, "PR_HEAD" => web }
   check_range.call(merged, %w[web], pr)
+  abort "wrong PR range" unless File.readlines(summary).last == "Range #{prose}..#{merged}\n"
   check_range.call(merged, nil, pr.merge("PR_BASE" => base))
   check_range.call(merged, nil, pr.merge("PR_HEAD" => server))
   check_range.call(commit.call("docs/guides/later.md"), nil) # earlier merge in the promotion history

@@ -50,7 +50,7 @@ jobs:
               test -z "$merges"
               ;;
             push/refs/heads/main)
-              # No exclusions on main.
+              printf 'Full suite required on main for %s\n' "$GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"
               : > "$RUNNER_TEMP/ci-changes"
               exit 0
               ;;
