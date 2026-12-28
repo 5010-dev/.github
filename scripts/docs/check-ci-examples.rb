@@ -159,4 +159,20 @@ Dir.mktmpdir do |temp|
   check_range.call(merged, nil, pr.merge("PR_BASE" => base))
   check_range.call(merged, nil, pr.merge("PR_HEAD" => server))
   check_range.call(commit.call("docs/guides/later.md"), nil) # earlier merge in the promotion history
+
+  # A later guide edit must not hide a shared contract's ignored gitlink.
+  contract = "server/contracts/api"
+  FileUtils.mkdir_p(File.join(dir, contract))
+  File.write(File.join(dir, ".gitmodules"), %([submodule "api"]\npath = #{contract}\nignore = all\n))
+  git.call("add", ".gitmodules")
+  git.call("update-index", "--add", "--cacheinfo", "160000,#{base},#{contract}")
+  git.call("commit", "-qm", "track shared contract")
+  git.call("update-ref", "refs/remotes/origin/main", "HEAD")
+  git.call("update-index", "--cacheinfo", "160000,#{server},#{contract}")
+  git.call("commit", "-qm", "update contract pointer")
+  updated = git.call("rev-parse", "HEAD")
+  guide = commit.call("docs/guides/readme.md")
+  check_range.call(guide, suites)
+  git.call("update-ref", "refs/remotes/origin/main", updated)
+  check_range.call(guide, %w[docs])
 end
