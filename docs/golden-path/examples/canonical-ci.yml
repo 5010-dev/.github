@@ -57,7 +57,8 @@ jobs:
             *) exit 1 ;;
           esac
           # Preserve both paths of a move and unambiguous filenames for selection.
-          git diff --name-only --no-renames -z "$base" "$GITHUB_SHA" -- > "$RUNNER_TEMP/ci-changes"
+          git diff --name-only --no-renames --ignore-submodules=none -z \
+            "$base" "$GITHUB_SHA" -- > "$RUNNER_TEMP/ci-changes"
           printf 'Range %s..%s\n' "$base" "$GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Install pinned toolchain
