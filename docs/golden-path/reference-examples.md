@@ -62,13 +62,13 @@ this workflow or run `just ci` again.
 
 Use the [CI and promotion checks](../standards/developer-tooling/ci-workflows.md)
 and [hosting profile](../guides/github-hosting-capabilities.md) together. The
-example runs the full suite in one job per event. A PR tests the integration
-commit, compares it to its base parent and records that range. A `dev` push
-checks ancestry and linear history from the fetched remote `main` through the
-landed SHA, records that range and compares its endpoint trees. Keep any other
-history checks over all those commits. Before fast-forwarding, match that
-successful `Promotion CI` and range to both current remote tips. If either
-moved, verify the new range.
+example runs the full suite in one job per event without listing changed
+files. A PR verifies both parents of the integration commit and records the
+target base and tested SHA. A `dev` push checks ancestry and linear history
+from the fetched remote `main` through the landed SHA and records that range.
+Keep any other history checks over all those commits. Before fast-forwarding,
+match the successful `Promotion CI` and range to both current remote tips.
+If either moved, verify the new range.
 
 On a `main` push, the summary identifies the verified SHA and the full suite
 required for it. The distinct `Main quality` result shows whether that suite
@@ -103,11 +103,20 @@ to actual inputs and consumers in the owning repository.
 | Delete a server source file and move a web Markdown file to the guides | Server, web and docs | None |
 | CI definition, common build environment, unknown path or incomplete list | All | None |
 
-Use the canonical example's complete NUL-delimited diff. Disabling rename
-detection gives both old and new paths. A truncated API response can end at
-a valid path boundary, so never feed a capped list to this selector. Select
-everything if completeness is uncertain. Here an empty input, including on
-`main`, selects everything. A range or selector step failure fails the job.
+To select checks, append this command after the `Range` summary in the
+canonical verification step. It uses the verified PR or promotion endpoints.
+The `main` case exits before this command.
+
+```bash
+git diff --name-only --no-renames --ignore-submodules=none -z \
+  "$base" "$GITHUB_SHA" -- > "$RUNNER_TEMP/ci-changes"
+```
+
+The NUL-delimited list includes both sides of moves and changes to submodule
+pointers. A truncated API response can end at a valid path boundary, so
+never feed a capped list to this selector. Select everything if completeness
+is uncertain. Here an empty input, including on `main`, selects everything.
+A range or selector step failure fails the job.
 
 ### When there are several required jobs
 
@@ -124,7 +133,12 @@ steps:
   # Keep checkout, range verification and tool setup above this step.
   - id: impact
     shell: bash
-    run: python3 scripts/ci-impact.py < "$RUNNER_TEMP/ci-changes" >> "$GITHUB_OUTPUT"
+    run: |
+      changes="$RUNNER_TEMP/ci-changes"
+      if [[ "$GITHUB_REF" == refs/heads/main ]]; then
+        changes=/dev/null
+      fi
+      python3 scripts/ci-impact.py < "$changes" >> "$GITHUB_OUTPUT"
   # Keep the locked install and run the common checks unconditionally.
   - run: just ci
     env:
