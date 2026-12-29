@@ -1,12 +1,12 @@
 # Golden Path Agent-assisted application
 
 - Status: Supported
-- Package: `@5010-dev/golden-path-agent@1.1.1`
+- Package: `@5010-dev/golden-path-agent@1.1.2`
 - Visibility: Private
-- Owner: `5010-dev/engineering-tooling` maintainers
-- Last reviewed: 2026-12-24
-- General support: [create an Engineering issue in Linear](https://linear.new?team=ENG) for triage by the `engineering-tooling` maintainers
-- Sensitive security reports: [follow the private tooling repository security policy](https://github.com/5010-dev/engineering-tooling/blob/main/SECURITY.md)
+- Owner: `5010-dev/tooling` maintainers
+- Last reviewed: 2026-12-29
+- General support: [create an Engineering issue in Linear](https://linear.new?team=ENG) for triage by the `tooling` maintainers
+- Sensitive security reports: [follow the private tooling repository security policy](https://github.com/5010-dev/tooling/blob/main/SECURITY.md)
 
 Linear is the support intake and work-tracking system. Reviewed source at
 `5010-dev/.github@main` remains the policy and Golden Path authority.
@@ -26,8 +26,8 @@ and run the whole example to check access and install that version.
 
 | Task | `package_spec` | Expected version |
 | --- | --- | --- |
-| Install or update to the current release | `@5010-dev/golden-path-agent@1.1.1` | `1.1.1` |
-| Roll back to the previous release | `@5010-dev/golden-path-agent@1.1.0` | `1.1.0` |
+| Install or update to the current release | `@5010-dev/golden-path-agent@1.1.2` | `1.1.2` |
+| Roll back to the previous release | `@5010-dev/golden-path-agent@1.1.1` | `1.1.1` |
 
 After the scoped process exits, run these commands without registry credentials
 in their environment. Confirm that `--version` reports the expected version
@@ -48,7 +48,7 @@ The Agent's runtime `gh` access to `5010-dev/.github` and package download acces
 are separate permissions even when the same approved login can satisfy both.
 Missing package grants go to the package administrator; missing login or scope
 requires developer login or consent. Do not direct the user to create a PAT.
-The [owning package guide](https://github.com/5010-dev/engineering-tooling/tree/main/packages/golden-path-agent)
+The [owning package guide](https://github.com/5010-dev/tooling/tree/main/packages/golden-path-agent)
 owns exact tool prerequisites and package commands. Follow the central
 installation process above if an older packaged README or source snapshot gives
 different authentication instructions. Published versions remain immutable;
@@ -83,6 +83,11 @@ and receives explicit approval may write repository files. If the authority
 binding can no longer be reproduced, the Agent must resolve and plan again
 before an `apply`.
 
+For a `canonical-ci` copy, `1.1.2` binds the [CI and promotion standard](../standards/developer-tooling/ci-workflows.md)
+alongside the command and conformance contracts. If you roll back to `1.1.1`,
+review the CI standard separately at the recorded commit. That version does
+not include it in the plan.
+
 Every file created or changed by an approved `apply` is immediately owned by
 the repository. The Agent retains no managed-file boundary or ongoing ownership
 and provides no automatic regeneration or upgrade pull requests.
@@ -109,11 +114,10 @@ reports bind the same core documents and profile set that `plan` binds: the
 SHA-256 of each observed or declared native profile document, such as the
 infrastructure profile for a Pulumi program, is listed under the authority
 files. If the authority cannot be read, `info` fails and `doctor`/`check` mark
-it unavailable rather than partially bound. `1.0.1` does not bind profile documents; after a rollback
-to it, read the applicable profiles directly. The `1.1.0` Skill also carries an
+it unavailable. The Skill also carries an
 IaC and delivery-boundary reference for programs, stacks, native roots, engine
 migration and deployment workflows. The owning repository's
-[IaC check guide](https://github.com/5010-dev/engineering-tooling/blob/main/docs/guides/check-iac-workspace.md)
+[IaC check guide](https://github.com/5010-dev/tooling/blob/main/docs/guides/check-iac-workspace.md)
 covers these commands. Several roots of one
 profile remain `pending-classification` until the repository declares them, as
 shown in the [IaC stack defaults](./stack-defaults.md#infrastructure-as-code).
@@ -135,7 +139,13 @@ does not make the Agent or its package a source of normative policy.
 
 ## Release identity
 
-**Current release (`1.1.1`)**
+**Current release (`1.1.2`)**
+
+The [Golden Path Agent `1.1.2` release record](https://github.com/5010-dev/tooling/releases/tag/golden-path-agent-v1.1.2)
+identifies the source, tarball digest, registry integrity and publication
+workflow. Viewing the record requires repository access.
+
+**Previous release (`1.1.1`)**
 
 | Evidence | Identity |
 | --- | --- |
@@ -146,7 +156,7 @@ does not make the Agent or its package a source of normative policy.
 | Package SHA-256 | `346d81957cc1e0933007ea9cffcc89ac510166d89f488abcd146abfd871c28f7` |
 | Registry SRI | `sha512-g6KZBTCBRjtnc9zZwHNY70TP/Jkg16aafLCO4cIhg5iVFh1IjiVHmcC418o4hh5vujKA3YcUMRcLWkrEQvz61g==` |
 
-**Previous release (`1.1.0`)**
+**Historical release (`1.1.0`)**
 
 | Evidence | Identity |
 | --- | --- |
@@ -179,7 +189,7 @@ releases `v0.1.0` through `v1.6.1` remain immutable audit history for the
 retired Go executable line; this package is not a version of, locator for, or
 compatibility bridge to that line. General questions use the
 [Engineering Linear intake](https://linear.new?team=ENG) for triage by the
-`engineering-tooling` maintainers. Never include credentials in support reports. Vulnerability details must use
+`tooling` maintainers. Never include credentials in support reports. Vulnerability details must use
 the private security-reporting route instead of a general support issue or pull
 request.
 
