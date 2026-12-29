@@ -54,7 +54,7 @@ are not active, preferred, supported, or compatibility boundaries for current
 consumers. The retirement does not publish a corrective tooling release or a
 replacement locator.
 
-The active `engineering-tooling` repository is a private development and
+The active `5010-dev/tooling` repository is a private development and
 operations tooling monorepo. Its independently versioned private packages have
 their own support and publication contracts. The developer-installed
 [Golden Path Agent](../../golden-path/agent.md) is local support, not an executable

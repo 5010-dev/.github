@@ -12,7 +12,7 @@ released artifact. Unreleased development intermediates are corrected directly.
 Published Go `golden-path` tags `v0.1.0` through `v1.6.1` and their release
 artifacts remain immutable audit history; they do not create an ongoing
 consumer-support obligation. Active independent packages in the private
-`engineering-tooling` repository are outside this executable-retirement scope.
+`5010-dev/tooling` repository are outside this executable-retirement scope.
 
 ## Remove only the central managed footprint
 
