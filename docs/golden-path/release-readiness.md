@@ -30,7 +30,9 @@ checklist is guidance, not a central approval queue.
       and the run explains every exclusion.
 - [ ] For a standard promotion, the current remote base, landed candidate
       and full change range match the [required validation evidence](../standards/developer-tooling/ci-workflows.md#validate-the-promotion-candidate).
-      Release-specific checks precede any publication or deployment.
+      Confirm the authorized run and all required successes independently of
+      approval. Recheck both tips immediately before the fast-forward.
+      Release-specific checks precede automatic and manual publication or deployment.
 - [ ] Generated output, artifact builds, package checks, supported-runtime
       matrices, and deployment smoke tests run only where the repository's
       declared boundaries require them.

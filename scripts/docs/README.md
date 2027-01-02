@@ -15,11 +15,11 @@ The gate checks required sources, including the Golden Path journeys and
 reference examples, local Markdown links, trailing whitespace, JSON syntax,
 YAML syntax through Ruby's standard parser, TOML syntax through Python
 `tomllib`, Just example syntax through Just itself, shell syntax, and the
-engineering-documentation scaffold. It also lints the workflow and CI example with
-actionlint and checks the disabled ruleset examples. It exercises the example
-range check, optional product selection and final verdict with temporary Git
-history and synthetic job results. Use Git, the pinned tools above and compatible
-`python3` and `ruby` commands.
+engineering-documentation scaffold. It also lints the workflow and both CI
+timings with actionlint and checks the disabled ruleset examples. It exercises
+event routing, range checks, optional product selection and final verdict with
+temporary Git history, simulated remote tips and synthetic job results.
+Use Git, the pinned tools above and compatible `python3` and `ruby` commands.
 
 The gate does not execute a Golden Path binary or any reference-example recipe,
 validate consumer repositories, call live GitHub APIs, replay another

@@ -39,13 +39,16 @@ Reading or copying these examples does not configure GitHub.
 | `dev` and `main` | [Protect history](../golden-path/examples/branch-history.json) without bypass | Confirm both refs exist and repository settings permit rebase. Linear history alone also allows squash. |
 | PR-only `dev` | Require a PR, rebase as the only allowed merge method and the `PR quality` check from GitHub Actions | Use strict status checks for sole integration evidence or publication. Loose requires a separate verification of the landed result. Do not require PRs on direct-commit repositories. |
 | `main` | Separate **Restrict updates** rule | Only authorized promoters may bypass this update restriction. Select the actual actors before activation. No rule here grants write access. |
-| `main` | [Require the promotion result](../golden-path/examples/main-promotion.json) without bypass | Confirm the candidate's `dev` push produced `Promotion CI` from GitHub Actions (app 15368 on GitHub.com). Use the actual unique context if different. |
+| `main` | [Require the promotion result](../golden-path/examples/main-promotion.json) without bypass | Confirm the authorized `dev` push or dispatch on `dev` produced `Promotion CI` on the exact candidate from GitHub Actions (app 15368 on GitHub.com). Use the actual unique context if different. |
 
 The promotion rule allows direct fast-forward promotion. Its strict PR setting
 is off because a standard promotion has no PR. Never require a post-push result
 to admit that same push. GitHub matches a check name and app, not a particular
 workflow file or the range it tested. Check for name collisions and preserve
-control over workflow edits.
+control over workflow edits. When
+[changing the trigger](../standards/developer-tooling/ci-workflows.md#changing-the-trigger),
+keep the rule in force. Check the specific run and its actual conclusion.
+An existing green push result on the same SHA cannot prove dispatch coverage.
 
 Before activation, verify the complete path with existing evidence or a
 non-production target. Check a successful fast-forward by an authorized

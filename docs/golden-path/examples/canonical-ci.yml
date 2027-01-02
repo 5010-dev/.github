@@ -19,7 +19,11 @@ concurrency:
 
 jobs:
   check:
-    name: ${{ github.event_name == 'pull_request' && 'PR quality' || github.ref == 'refs/heads/dev' && 'Promotion CI' || 'Main quality' }}
+    name: >-
+      ${{ github.event_name == 'pull_request' && github.ref == format('refs/pull/{0}/merge', github.event.number) && 'PR quality' ||
+          github.event_name == 'push' && github.ref == 'refs/heads/dev' && 'Promotion CI' ||
+          github.event_name == 'push' && github.ref == 'refs/heads/main' && 'Main quality' ||
+          'Invalid CI request' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -30,7 +34,12 @@ jobs:
           fetch-depth: ${{ github.ref == 'refs/heads/dev' && '0' || '2' }}
 
       - name: Verify the validation range
+        id: range
         env:
+          GH_TOKEN: ${{ github.token }}
+          # Used only when adding the promotion dispatch trigger in the guide.
+          EXPECTED_MAIN: ${{ github.event.inputs.expected_main }}
+          EXPECTED_DEV: ${{ github.event.inputs.expected_dev }}
           PR_BASE: ${{ github.event.pull_request.base.sha }}
           PR_HEAD: ${{ github.event.pull_request.head.sha }}
         shell: bash
@@ -44,8 +53,17 @@ jobs:
               test "$integration" = "$GITHUB_SHA $PR_BASE $PR_HEAD"
               base=$PR_BASE
               ;;
-            push/refs/heads/dev)
+            push/refs/heads/dev|workflow_dispatch/refs/heads/dev)
               base=$(git rev-parse --verify 'refs/remotes/origin/main^{commit}')
+              if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
+                test "$EXPECTED_MAIN" = "$base"
+                test "$EXPECTED_DEV" = "$candidate"
+              fi
+              main=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)
+              dev=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/dev" --jq .object.sha)
+              test "$main" = "$base"
+              test "$dev" = "$candidate"
+              echo "base=$base" >> "$GITHUB_OUTPUT"
               test "$(git rev-parse --is-shallow-repository)" = false
               git merge-base --is-ancestor "$base" "$GITHUB_SHA"
               merges=$(git rev-list --merges "$base..$GITHUB_SHA")
@@ -72,3 +90,17 @@ jobs:
 
       - name: Run canonical CI (full suite)
         run: just ci
+
+      - name: Recheck both remote tips
+        if: github.ref == 'refs/heads/dev'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BASE: ${{ steps.range.outputs.base }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          main=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)
+          dev=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/dev" --jq .object.sha)
+          test -n "$BASE"
+          test "$main" = "$BASE"
+          test "$dev" = "$GITHUB_SHA"

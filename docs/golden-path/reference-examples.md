@@ -62,13 +62,19 @@ this workflow or run `just ci` again.
 
 Use the [CI and promotion checks](../standards/developer-tooling/ci-workflows.md)
 and [hosting profile](../guides/github-hosting-capabilities.md) together. The
-example runs the full suite in one job per event without listing changed
+two timings below share checkout, history checks and the same quality gate.
+Keep any existing required names and additional suites. The examples assume
+GitHub CLI on the runner with read access to repository contents.
+
+### Validate on every dev push
+
+Use the canonical file as written for full validation without listing changed
 files. A PR verifies both parents of the integration commit and records the
 target base and tested SHA. A `dev` push checks ancestry and linear history
 from the fetched remote `main` through the landed SHA and records that range.
-Keep any other history checks over all those commits. Before fast-forwarding,
-match the successful `Promotion CI` and range to both current remote tips.
-If either moved, verify the new range.
+Keep any other history checks over all those commits. The job compares both
+remote tips before and after validation. Preserve any work required even on
+superseded commits independently of those freshness checks.
 
 On a `main` push, the summary identifies the verified SHA and the full suite
 required for it. The distinct `Main quality` result shows whether that suite
@@ -82,13 +88,130 @@ Do not let a release depend on a parallel workflow finishing first.
 For PRs opened against another branch, check the
 [security PR routing case](#security-pr-routing) before requiring `PR quality`.
 
+### Validate during promotion preparation
+
+During registration keep both existing triggers and the full suite. Add
+this entry under `on` together with the result routing below.
+
+```yaml
+workflow_dispatch:
+  inputs:
+    expected_main:
+      description: Current remote main commit SHA
+      required: true
+      type: string
+    expected_dev:
+      description: Current remote dev commit SHA
+      required: true
+      type: string
+```
+
+[Actions string comparisons](https://docs.github.com/en/actions/reference/workflows-and-actions/expressions#operators)
+ignore case. A dispatch can target a branch such as `DEV`. Use Bash to
+distinguish the exact ref before assigning a required name. Give `jobs.check`
+the internal name `CI validation` and add this output to it.
+
+```yaml
+name: CI validation
+outputs:
+  context: ${{ steps.route.outputs.context }}
+```
+
+Prepend this step to `check` before checkout. Keep the range and tip checks.
+A dispatch outside `refs/heads/dev` fails under a non-required name. A valid
+`dev` request retains `Promotion CI` even if its SHA or history check fails.
+
+```yaml
+- id: route
+  shell: bash
+  env:
+    PR_NUMBER: ${{ github.event.number }}
+    DEV_PUSH_CONTEXT: Promotion CI
+  run: |
+    set -eu
+    case "$GITHUB_EVENT_NAME/$GITHUB_REF" in
+      pull_request/refs/pull/"$PR_NUMBER"/merge) context='PR quality' ;;
+      push/refs/heads/main) context='Main quality' ;;
+      push/refs/heads/dev) context=$DEV_PUSH_CONTEXT ;;
+      workflow_dispatch/refs/heads/dev) context='Promotion CI' ;;
+      *) exit 1 ;;
+    esac
+    echo "context=$context" >> "$GITHUB_OUTPUT"
+```
+
+Add this final job alongside `check`. It runs once per event, even after
+failure, and adds one job to the single-job example. Keep both
+`CI validation` and `Invalid CI request` outside the required names.
+Never conditionally skip the verdict. A [skipped job](https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/control-jobs-with-conditions)
+can satisfy a required check.
+
+```yaml
+verdict:
+  name: ${{ needs.check.outputs.context || 'Invalid CI request' }}
+  needs: check
+  if: ${{ always() }}
+  permissions: {}
+  runs-on: ubuntu-24.04
+  timeout-minutes: 2
+  steps:
+    - shell: bash
+      env:
+        CONTEXT: ${{ needs.check.outputs.context }}
+        RESULT: ${{ needs.check.result }}
+      run: |
+        set -eu
+        test -n "$CONTEXT"
+        test "$RESULT" = success
+```
+
+Follow the [trigger change procedure](../standards/developer-tooling/ci-workflows.md#changing-the-trigger).
+Once registered on the default branch, an authorized preparer can request
+`workflow_dispatch` with `ref=dev` and both full SHAs from fresh remote reads.
+Verify the exact dispatch run and required check independently of push
+results. Hold the switch on ambiguity or a failed negative test.
+
+Only after proof, change this one entry in the `route` step's `env`.
+
+```yaml
+DEV_PUSH_CONTEXT: Dev integration
+```
+
+In the same change replace the full-suite step with this one. Keep the
+final remote recheck. Here `scripts/verified-pr-integration` represents a
+repository-owned evidence check. Allow the fast path only for verified,
+successful PR integration covering **all** commits in the push with equivalent
+inputs. A PR association or tree match alone is insufficient. Without such
+a check, retain full CI. Grant any needed read access only to the evidence
+check. Compose `dev-integration` from existing checks for landed changes
+and retain any other required per-push work.
+
+```yaml
+- name: Validate the landed change or run canonical CI
+  shell: bash
+  run: |
+    set -euo pipefail
+    if [[ "$GITHUB_EVENT_NAME/$GITHUB_REF" == push/refs/heads/dev ]] &&
+       scripts/verified-pr-integration "$GITHUB_EVENT_PATH" "$GITHUB_SHA"; then
+      just dev-integration
+    else
+      just ci
+    fi
+```
+
+Both lightweight and full fallback pushes report `Dev integration`.
+Each valid dispatch runs the full gate under `Promotion CI`. Neither example
+approves or performs a promotion. Immediately before the approved fast-forward,
+[verify the source, range and results](../standards/developer-tooling/ci-workflows.md#validate-the-promotion-candidate)
+against both live tips. Keep automatic and manual release prerequisites on
+the delivery path, independently of the parallel `Main quality` result.
+
 ### Selecting affected products
 
-Keep the full example unchanged if every run needs all checks. For an optional
-split, consider a repository with independent web and server builds. The web
-app consumes server contracts and embeds some documentation. Only guide
-Markdown is plain prose here. CI and common build inputs live outside the
-listed directories. Adapt the [example selector](./examples/ci-impact.py)
+The following split uses the every-push example. Keep full validation for
+pushes without verified PR evidence. Consider a repository with independent
+web and server builds. The web app consumes server contracts and embeds some
+documentation. Only guide Markdown is plain prose here. CI and common build
+inputs live outside the listed directories. Adapt the [example selector](./examples/ci-impact.py)
 to actual inputs and consumers in the owning repository.
 
 | Change in the compared trees | Checks in addition to common checks | Excluded |
@@ -129,13 +252,15 @@ outputs:
   docs: ${{ steps.impact.outputs.docs }}
   web: ${{ steps.impact.outputs.web }}
   server: ${{ steps.impact.outputs.server }}
+  base: ${{ steps.range.outputs.base }}
 steps:
   # Keep checkout, range verification and tool setup above this step.
   - id: impact
     shell: bash
     run: |
       changes="$RUNNER_TEMP/ci-changes"
-      if [[ "$GITHUB_REF" == refs/heads/main ]]; then
+      if [[ "$GITHUB_REF" == refs/heads/main ||
+            ( "$GITHUB_EVENT_NAME" == push && "${PR_COVERED:-}" != true ) ]]; then
         changes=/dev/null
       fi
       python3 scripts/ci-impact.py < "$changes" >> "$GITHUB_OUTPUT"
@@ -145,6 +270,9 @@ steps:
       CI_PART: common
 ```
 
+Set `PR_COVERED=true` on the impact step only from verified coverage of
+the entire landed push. The default on pushes is the full suite.
+
 For example, implement a repository-local `CI_PART` choice in root `just ci`.
 Run the full suite by default and reject unknown parts.
 Use the same locked setup and checkout SHA for `docs`, `web` and `server`.
@@ -153,7 +281,15 @@ Each job needs `quality` and runs its part only when selected, for example
 jobs run the gate once. Keep each selected product's full profile checks.
 
 Move the stable required name to the [verdict job](./examples/ci-verdict.yml).
-It requires a successful `quality`, an explicit decision per suite and the
+Move the final remote recheck there too, after the result checks. Give that
+job `contents: read` and use `BASE: ${{ needs.quality.outputs.base }}`.
+Use the fragment's name expression only before adding dispatch. With dispatch,
+use this verdict instead of the single-suite verdict. Keep the `route` step
+and its `context` output on `quality`. Use the dispatch verdict's name and
+nonempty context check with `needs.quality.outputs.context`, retaining every
+suite check and `always()`. Keep ordinary integration separate from promotion.
+
+The verdict requires a successful `quality`, an explicit decision per suite and the
 matching result. A failed, cancelled or absent selection cannot authorize
 skips. Test the combined candidate even if an earlier server run passed.
 A single unconditional job needs no aggregator.

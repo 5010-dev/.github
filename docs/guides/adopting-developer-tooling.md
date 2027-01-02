@@ -46,8 +46,9 @@ deterministic, non-interactive, fail-closed, and non-mutating.
 The repository owns its canonical quality workflow, exact runner and action
 pins, release flow, Dependabot or Renovate configuration, and security routing.
 Follow the [CI standard](../standards/developer-tooling/ci-workflows.md).
-Run canonical CI once per validation. Check existing required names and
-[hosting controls](./github-hosting-capabilities.md) before changing triggers.
+Run canonical CI once per PR and promotion validation. Check existing required
+names and [hosting controls](./github-hosting-capabilities.md). Keep full push
+validation until the [new trigger is proven](../standards/developer-tooling/ci-workflows.md#changing-the-trigger).
 
 Prefer GitHub-native controls or ecosystem-native validation. Add a custom
 validator only after a separate accepted decision proves repeated errors,

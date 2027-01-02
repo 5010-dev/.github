@@ -20,6 +20,74 @@ abort "expected one unconditional canonical check" unless
   steps.size == 1 && !job.key?("if") && !job["continue-on-error"] &&
   !steps.first.key?("if") && !steps.first["continue-on-error"]
 
+# Assemble the guide's preparation variant from the same canonical workflow.
+guide = File.read(File.join(root, "reference-examples.md"))
+preparation, selection = guide.split("### Validate during promotion preparation", 2).fetch(1)
+                              .split("### Selecting affected products", 2)
+trigger, labels, routing, final, switch, validation =
+  preparation.scan(/^```yaml\n(.*?)^```/m).map { |snippet| YAML.safe_load(snippet.first) }
+inputs = trigger.fetch("workflow_dispatch").fetch("inputs")
+abort "dispatch needs both expected tips" unless
+  inputs.keys.sort == %w[expected_dev expected_main] &&
+  inputs.values.all? { |input| input["required"] && input["type"] == "string" }
+
+# The original name applies only to branch-filtered pushes and PR merge refs.
+# Match the published clauses directly rather than running an expression evaluator.
+contexts = {
+  ["pull_request", "refs/pull/1/merge"] => "PR quality",
+  ["push", "refs/heads/dev"] => "Promotion CI",
+  ["push", "refs/heads/main"] => "Main quality"
+}
+clauses = contexts.map do |(event, ref), context|
+  target = event == "pull_request" ? "format('refs/pull/{0}/merge', github.event.number)" : "'#{ref}'"
+  "github.event_name == '#{event}' && github.ref == #{target} && '#{context}'"
+end
+abort "unexpected original check names" unless
+  job.fetch("name").gsub(/\n\s*/, " ") == "${{ #{clauses.join(' || ')} || 'Invalid CI request' }}"
+
+gate = final.fetch("verdict")
+result = gate.fetch("steps").first
+abort "dispatch verdict must report the routed name and actual result" unless
+  labels["name"] == "CI validation" && labels.dig("outputs", "context") == '${{ steps.route.outputs.context }}' &&
+  gate["name"] == "${{ needs.check.outputs.context || 'Invalid CI request' }}" &&
+  gate["needs"] == "check" && gate["if"] == '${{ always() }}' && !gate["continue-on-error"] &&
+  result["env"] == { "CONTEXT" => '${{ needs.check.outputs.context }}', "RESULT" => '${{ needs.check.result }}' }
+
+# The repository gate lints the original file. Also lint both guide stages.
+invalid_refs = %w[refs/heads/main refs/heads/topic refs/heads/DEV refs/tags/dev]
+["Promotion CI", "Dev integration"].each do |push_name|
+  switched = push_name == "Dev integration"
+  route = routing.first
+  route = route.merge("env" => route.fetch("env").merge(switch)) if switched
+  abort "wrong PR number binding" unless route.dig("env", "PR_NUMBER") == '${{ github.event.number }}'
+  work = job.fetch("steps").map { |step| switched && step == steps.first ? validation.first : step }
+  check = job.merge(labels).merge("steps" => [route] + work)
+  abort "conditional validation" if check.key?("if") || check["continue-on-error"] ||
+    [route, validation.first, result].any? { |step| step.key?("if") || step["continue-on-error"] }
+  variant = workflow.merge("on" => events.merge(trigger), "jobs" => { "check" => check }.merge(final))
+  variant.delete(true)
+  lint, status = Open3.capture2e("actionlint", "-", stdin_data: YAML.dump(variant))
+  abort lint unless status.success?
+
+  cases = contexts.merge(["push", "refs/heads/dev"] => push_name,
+                         ["workflow_dispatch", "refs/heads/dev"] => "Promotion CI")
+  invalid_refs.each { |ref| cases[["workflow_dispatch", ref]] = nil }
+  cases[["pull_request", "refs/pull/2/merge"]] = nil
+  cases[["push", "refs/tags/dev"]] = nil
+  cases.each do |(event, ref), expected|
+    vars = route.fetch("env").merge("GITHUB_EVENT_NAME" => event, "GITHUB_REF" => ref,
+                                    "PR_NUMBER" => "1", "GITHUB_OUTPUT" => "/dev/stdout")
+    out, err, status = Open3.capture3(vars, "/bin/bash", "-c", route.fetch("run"), unsetenv_others: true)
+    abort "wrong context for #{event} #{ref}: #{err}" unless
+      status.success? == !expected.nil? && out == (expected ? "context=#{expected}\n" : "")
+    %w[success failure cancelled skipped].each do |outcome|
+      vars = { "CONTEXT" => out.chomp.sub(/^context=/, ""), "RESULT" => outcome }
+      passed = system(vars, "/bin/bash", "-c", result.fetch("run"), unsetenv_others: true)
+      abort "wrong verdict for #{event} #{ref} #{outcome}" unless passed == (!expected.nil? && outcome == "success")
+    end
+  end
+end
+
 def rules(examples, file, refs)
   template = JSON.parse(File.read(File.join(examples, file)))
   abort "unsafe defaults in #{file}" unless
@@ -100,11 +168,16 @@ end
 # The same web change can have a different scope on a PR and on dev.
 range = job.fetch("steps").find { |s| s["name"] == "Verify the validation range" }
 abort "range verification must be unconditional" if range.key?("if") || range["continue-on-error"]
+recheck = job.fetch("steps").last
+abort "unbound promotion inputs or final tip check" unless
+  range["id"] == "range" && range["env"]["EXPECTED_MAIN"] == '${{ github.event.inputs.expected_main }}' &&
+  range["env"]["EXPECTED_DEV"] == '${{ github.event.inputs.expected_dev }}' &&
+  recheck["if"] == "github.ref == 'refs/heads/dev'" && !recheck["continue-on-error"] &&
+  recheck["env"]["BASE"] == '${{ steps.range.outputs.base }}'
 abort "full suite must not depend on a change list" if
   job.fetch("steps").any? { |s| s["run"].to_s.match?(/\bgit diff\b|ci-changes/) }
 
 # Run the optional fragments from the guide against the same verified endpoints.
-selection = File.read(File.join(root, "reference-examples.md")).split("### Selecting affected products", 2).fetch(1)
 diff = selection[/^```bash\n(.*?)^```/m, 1]
 split_job = YAML.safe_load(selection[/^```yaml\n(.*?)^```/m, 1])
 impact = split_job.fetch("steps").find { |s| s["id"] == "impact" }
@@ -115,7 +188,19 @@ Dir.mktmpdir do |temp|
   FileUtils.cp(File.join(examples, "ci-impact.py"), File.join(temp, "scripts"))
   env = { "HOME" => temp, "PATH" => ENV.fetch("PATH"), "GIT_CONFIG_NOSYSTEM" => "1",
           "GITHUB_STEP_SUMMARY" => File.join(temp, "summary"),
+          "GITHUB_OUTPUT" => File.join(temp, "output"), "GITHUB_REPOSITORY" => "org/example",
           "GITHUB_EVENT_NAME" => "push", "GITHUB_REF" => "refs/heads/dev" }
+  # No network or consumer commands. Exercise the published shell with synthetic refs.
+  remote = <<~'BASH'
+    gh() {
+      case "$*" in
+        "api repos/org/example/git/ref/heads/main --jq .object.sha") echo "$REMOTE_MAIN" ;;
+        "api repos/org/example/git/ref/heads/dev --jq .object.sha") echo "$REMOTE_DEV" ;;
+        *) exit 1 ;;
+      esac
+    }
+  BASH
+  verify_range = remote + range.fetch("run")
   git = lambda do |*args|
     out, error, status = Open3.capture3(env, "git", "-c", "user.name=Example", "-c", "user.email=ci@example.org",
                                        *args, chdir: dir, unsetenv_others: true)
@@ -130,13 +215,14 @@ Dir.mktmpdir do |temp|
     git.call("rev-parse", "HEAD")
   end
   check_range = lambda do |sha, expected, overrides = {}|
-    inputs = env.merge("GITHUB_SHA" => sha).merge(overrides)
-    _, error, status = Open3.capture3(inputs, "/bin/bash", "-c", range.fetch("run"), chdir: dir, unsetenv_others: true)
+    remote_main = git.call("for-each-ref", "--format=%(objectname)", "refs/remotes/origin/main")
+    inputs = env.merge("GITHUB_SHA" => sha, "REMOTE_DEV" => sha, "REMOTE_MAIN" => remote_main).merge(overrides)
+    _, error, status = Open3.capture3(inputs, "/bin/bash", "-c", verify_range, chdir: dir, unsetenv_others: true)
     abort "unexpected range result for #{sha}: #{error}" unless status.success? == !expected.nil?
     next unless expected
 
     inputs.merge!("RUNNER_TEMP" => temp, "GITHUB_STEP_SUMMARY" => File::NULL, "GITHUB_OUTPUT" => "/dev/stdout")
-    _, error, status = Open3.capture3(inputs, "/bin/bash", "-c", range.fetch("run") + diff,
+    _, error, status = Open3.capture3(inputs, "/bin/bash", "-c", verify_range + diff,
                                      chdir: dir, unsetenv_others: true)
     abort "failed to compare #{sha}: #{error}" unless status.success?
     result = Open3.capture3(inputs, "/bin/bash", "-e", "-c", impact.fetch("run"), chdir: temp, unsetenv_others: true)
@@ -153,7 +239,33 @@ Dir.mktmpdir do |temp|
   git.call("update-ref", "refs/remotes/origin/main", base)
   server = commit.call("server/src/main")
   check_range.call(base, nil, main) # even a full run must verify the checkout
+  check_range.call(server, suites) # no PR evidence on a direct push
+  env["PR_COVERED"] = "true"
   check_range.call(server, %w[server])
+  dispatch = { "GITHUB_EVENT_NAME" => "workflow_dispatch", "EXPECTED_MAIN" => base, "EXPECTED_DEV" => server }
+  check_range.call(server, %w[server], dispatch)
+  abort "missing verified base" unless File.readlines(env["GITHUB_OUTPUT"]).last == "base=#{base}\n"
+  invalid_refs.each { |ref| check_range.call(server, nil, dispatch.merge("GITHUB_REF" => ref)) }
+  [{ "EXPECTED_MAIN" => server }, { "EXPECTED_DEV" => base },
+   { "EXPECTED_MAIN" => "" }, { "EXPECTED_DEV" => "" }, { "REMOTE_MAIN" => server }, { "REMOTE_DEV" => base }].each do |wrong|
+    check_range.call(server, nil, dispatch.merge(wrong))
+  end
+  tips = { "GITHUB_SHA" => server, "BASE" => base, "REMOTE_MAIN" => base, "REMOTE_DEV" => server }
+  [{}, { "REMOTE_MAIN" => server }, { "REMOTE_DEV" => base }, { "BASE" => "" }].each do |change|
+    passed = system(env.merge(tips).merge(change), "/bin/bash", "-c", remote + recheck.fetch("run"), unsetenv_others: true)
+    abort "wrong final tip result for #{change}" unless passed == change.empty?
+  end
+
+  proof = File.join(temp, "scripts/verified-pr-integration")
+  File.write(proof, "#!/bin/sh\nexit \"$PROOF_STATUS\"\n")
+  File.chmod(0700, proof)
+  route = "just() { echo \"$*\"; }\n" + validation.first.fetch("run")
+  [[{}, "dev-integration"], [{ "PROOF_STATUS" => "1" }, "ci"], [dispatch, "ci"], [main, "ci"],
+   [{ "GITHUB_EVENT_NAME" => "pull_request", "GITHUB_REF" => "refs/pull/1/merge" }, "ci"]].each do |event, expected|
+    context = env.merge("GITHUB_SHA" => server, "GITHUB_EVENT_PATH" => "event", "PROOF_STATUS" => "0").merge(event)
+    out, error, status = Open3.capture3(context, "/bin/bash", "-c", route, chdir: temp, unsetenv_others: true)
+    abort "wrong validation for #{event}: #{error}" unless status.success? && out.strip == expected
+  end
   prose = commit.call("docs/guides/intro.md")
   check_range.call(prose, %w[docs server])
   git.call("checkout", "-q", "--detach", server)

@@ -11,14 +11,22 @@ outcomes to GitHub controls.
 
 ## Local and hosted validation
 
-- Developers and agents SHOULD iterate locally with targeted tests and
-  `just check`, group related fixes and push a reviewable change. Preserve tests
-  that depend on the hosted environment. A local pass cannot substitute for
-  a required remote result.
-- A repository MUST avoid running the same quality suite on both a work-branch
-  push and its PR. PR validation MUST verify the target base, test the
-  integration of the PR head with that base and record the base and
-  integration SHAs. A head-only result is insufficient.
+Developers and agents SHOULD iterate locally with focused tests and `just check`.
+Before submitting, they MUST review the final revision and complete the relevant
+tests, required static checks, integration and regression work. Run full local
+`just ci` for shared contracts, core data or permission changes, cross-component
+or uncertain impact and whenever the repository requires it. Identify any
+hosted-only work separately. Group related fixes before pushing.
+
+PR automation MUST verify the target base, test the actual integration of the
+PR head with that base and record both base and integration SHAs. Run common
+static and contract checks, affected product checks, core integration scenarios
+and required platform-only checks. Repositories MUST avoid duplicating these
+suites on work-branch pushes. A title or body edit alone needs no rerun and
+MUST NOT replace or cancel required evidence. A base change requires fresh
+integration validation. Keep existing required names (such as `PR quality`),
+approvals and independent review.
+
 - Cancel superseded quality runs for the same PR. A newer `dev` run MAY replace
   an earlier one only if it covers the full outstanding change and no
   per-commit result is needed. Do not cancel required `main` checks, publication,
@@ -27,49 +35,100 @@ outcomes to GitHub controls.
   affected checks for a transient failure after confirming the input and lack
   of side effects. Follow the owning release procedure for publication recovery.
 
+## Choose when to validate on dev
+
+`dev` accumulates unreleased work. For each push verify the landed SHA and
+history, check for integration errors specific to the landed result and retain
+required cache, package and other per-commit work. Choose one timing for the
+[same promotion requirements](#validate-the-promotion-candidate).
+
+| Timing | Ordinary `dev` push | When to use it |
+| --- | --- | --- |
+| Every push | Run promotion validation on the actual commit, including direct commits and rebase merges. | Keep this path for inexpensive checks, rapid releases or early regression detection. |
+| During promotion preparation | Run distinct integration checks. Request promotion validation on the chosen `dev` tip before promotion. | Consider this when integrations outnumber promotions and the saved work warrants later feedback and a possible release wait. |
+
+Lightweight integration requires verified PR coverage of the landed changes
+and [equivalent inputs](#reuse-validation-results). For direct changes without
+that evidence, incomplete coverage or uncertain equivalence, run the full
+suite on the push. In preparation mode an ordinary push MUST NOT emit the
+promotion result, even as a skipped job or after a full fallback run. Keep
+all stricter repository checks. If these cannot coexist with lighter integration,
+keep validating on every push.
+
 ## Validate the promotion candidate
 
 Every repository in scope MUST provide a distinct promotion check. New
 repositories need it for their first promotion. Existing repositories MUST
 include it in their [CI adoption](../../guides/adopting-developer-tooling.md#4-own-ci-release-and-security-behavior)
-change. The check applies from that `dev` push, including its own promotion.
+change. Validate that change on its first `dev` push and for its own promotion.
 Until then, keep every existing gate and verify successful validation of the
 landed candidate and full range against both remote tips during promotion
 review. Missing evidence still blocks promotion. Publishing this standard
 does not activate branch rules.
 
-The check MUST run on `dev` pushes for the actual landed commit, including
-direct commits and rebase merges. It MUST verify and record the current
-remote `main` SHA, landed `dev` SHA and tested scope in the run. Run the
-[canonical gate](command-contract.md#check-and-ci) once per validation.
-Preserve required commit-range checks and trusted cache boundaries.
+Both timings MUST establish the following evidence.
 
-Require that `main` is an ancestor of the candidate. Check every intervening
-commit for history rules. The last push and the last successful `dev` commit
-MUST NOT replace the remote `main` base. Run all required checks for this
-range on the landed SHA. Never credit a previous success from another
-validation, even for an identical tree.
-If a server change remains unpromoted, a subsequent web or prose edit still
-requires server checks on the combined candidate.
+1. Before testing, resolve and record current remote `main` and `dev`. Match the
+   event, ref, run SHA and checkout to the authorized path and actual `dev` tip.
+   For a requested run, require both expected full SHAs and reject either
+   mismatch. On GitHub dispatch with `ref=dev`. Checking out `dev` from a run
+   attached to another ref cannot establish the result.
+2. Verify that `main` is an ancestor and that every intervening commit satisfies
+   history rules. Validate the complete unpromoted range on the landed SHA.
+   Run the [canonical gate](command-contract.md#check-and-ci) once and all
+   other required checks. Record scope and results. Preserve cache trust.
+   Neither the last push nor a previous green `dev` defines the base. A server
+   change still awaiting promotion requires server checks even after a web edit.
+3. After all checks, re-read both remote tips before reporting success on the
+   candidate. Fail the check if either tip changed. Keep the existing unique
+   required context and issuer (for example, `Promotion CI` from GitHub
+   Actions). Missing, ambiguous or stale evidence MUST block promotion.
+4. Preparing or passing validation grants no approval or update authority.
+   Immediately before [fast-forward promotion](../../../CONTRIBUTING.md#promoting-dev-to-main),
+   the authorized promoter MUST match the approved candidate and range to
+   both fresh remote tips and verify the originating repository, workflow,
+   event, ref, app, run attempt and actual success of all required work.
+   If either tip moved during or since validation, stop and establish evidence
+   and approval for the new range. Never synthesize a pass, bypass protection
+   or add an empty commit to work around unavailable CI.
 
-Before [fast-forward promotion](../../../CONTRIBUTING.md#promoting-dev-to-main),
-the promoter MUST verify the successful run and its scope against both current
-remote tips. If either moved, re-establish the result for the new range.
-Missing ancestry, commit coverage or required evidence blocks promotion.
-Never synthesize a passing check, bypass a protection or add an empty commit to
-work around unavailable CI.
+### Changing the trigger
+
+Keep the existing push path and protections until the new path is proven.
+For [GitHub dispatch](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#workflow_dispatch),
+first add the trigger alongside full push validation and register it on the
+default branch through normal approved integration and promotion. Prove the
+requested run on a real `dev` SHA satisfies the effective required check.
+Distinguish it from any push result on that SHA. Verify rejection of wrong
+refs or SHAs, moving tips and failed, cancelled, missing or skipped required
+work. Only then may a reviewed change switch ordinary pushes to integration
+alone. Keep the old path if the evidence is inconclusive.
+
+## Reuse validation results
+
+Reuse requires repository permission and independently verified equivalence
+of the revision, scope, inputs, toolchain, environment and trust conditions.
+Keep the original evidence. A matching Git tree alone proves only source
+content. Rerun work whose equivalence is uncertain.
+
+Reviewers can use equivalent local results and fill gaps without repeating a
+full build. Local success cannot replace required remote success. Equivalent
+PR work can inform landed integration, but promotion still needs its own remote
+success for the exact landed SHA and complete range. Never mark selected work
+successful by skipping it.
 
 ## Keep required results meaningful
 
-A required workflow MUST start for every event it gates. Always run the
-[canonical gate](./command-contract.md#check-and-ci) and report the final
-result. The full suite is the default.
+A required workflow MUST start for every event it gates. Each PR and promotion
+validation MUST run the [canonical gate](./command-contract.md#check-and-ci)
+and report the final result. The full suite is the default. Timing and product
+selection are independent.
 
 When paths do not determine which checks run, CI needs no tree comparison,
-changed-file list, diff statistics or product impact analysis. Existing CI
-records of the verified base and candidate SHAs and the full suite result
-suffice. A `main` push that always runs the full suite needs only the
-verified candidate SHA and full suite result.
+changed-file list, diff statistics or product impact analysis. Record the
+verified base and candidate SHAs and full suite result. A full `main` run
+needs only the verified candidate SHA and full suite result for quality
+evidence. [Release prerequisites](#protect-the-update-and-the-release) still apply.
 
 Repositories MAY select product checks inside `just ci` and separately named
 suites using their existing build tools or reviewed path rules. Keep selection
@@ -123,8 +182,14 @@ is the sole integration proof or authorizes publication. Preserve the
 where selected. Only an eligible checked PR merge into protected `dev` can
 authorize its prerelease.
 
-Keep release validation on `main`. Retain change evidence for path-based
-publication or deployment decisions even when CI runs the full suite.
+On `main`, match the actual SHA to the approved promotion and confirm its
+required evidence remains valid. Keep release-only validation and verify the
+actual artifact, version and deployment target. Reuse promotion results only
+for the same SHA under the [reuse rules](#reuse-validation-results). Deploy
+the verified artifact and check operational health after deployment.
+
+Retain change evidence for path-based publication or deployment decisions
+even when CI runs the full suite.
 A parallel workflow triggered by the same push provides no ordering. Put
 mandatory release checks on the dependency path before version reservation,
 publication or deployment, including manual entry points. Use explicit job
@@ -141,8 +206,9 @@ attempts, cancellations and time to a PR result by change type and runner.
 Report which checks were omitted, elapsed workflow time and the sum of job
 durations separately. Parallel work can increase that sum without delaying the
 result. Distinguish measured runs from simulations and billing evidence.
-Include abandoned work and repeated checks of long-lived branches. Confirm
-that failures still block the relevant action. Keep billing data private.
+Compare integration and promotion frequency, time to detect regressions and
+release wait. Include abandoned work and repeated checks of long-lived branches.
+Confirm that failures still block the relevant action. Keep billing data private.
 
 Record the scope of adoption and any [exceptions](exceptions.md) in the owning
 repository. Links to the standard, local workflow and original CI or PR records

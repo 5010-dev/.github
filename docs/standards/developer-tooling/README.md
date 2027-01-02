@@ -120,7 +120,9 @@ still contain the executable control-plane footprint.
 No central registry tracks adoption.
 
 `2026.12` requires a distinct check on the integrated promotion candidate and
-separates update authority from required validation. Repositories may
+separates update authority from required validation. Repositories can
+[validate on each dev push or during promotion preparation](./ci-workflows.md#choose-when-to-validate-on-dev).
+Both timings require the same promotion evidence. Repositories may
 [select affected products](./ci-workflows.md#keep-required-results-meaningful)
 within the `golden-path/v1` root commands. Existing workflows can keep running
 the full suite. Command names and the native-root schema are unchanged.
