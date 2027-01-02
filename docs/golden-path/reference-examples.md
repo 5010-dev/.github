@@ -299,6 +299,51 @@ successful result on `D` cannot establish `N..D`. The same applies if `dev`
 moves. Never substitute the last push, a previously green `dev` or the PR
 result for the new range.
 
+### Reusing a task result
+
+Suppose a trusted runner executed server unit tests before a server change
+was pushed. The PR base has since gained only a web edit. The tests are
+deterministic and read no Git metadata. CI can prove that both revisions supply
+the same complete test inputs, including shared contracts and fixtures.
+It can [reuse that task](../standards/developer-tooling/ci-workflows.md#reuse-validation-results)
+inside `just ci` while still running the integration scenarios on the PR
+merge commit. A build that embeds the commit SHA has different inputs.
+
+CI independently derives `target` from the verified integration checkout and
+native build. Compare the candidate's execution definition with the original
+even when the task name and product sources are unchanged. Include the exact
+executable and ordered arguments as a list (`command`) and a digest of the
+recipes, scripts and configuration that define the task (`definition`).
+Set `head` to the verified PR head and take the expected executor and trust
+boundary from repository policy.
+
+Use existing run history for `read_original`. Supply only authenticated
+records with a verified source revision and attempt link. Return `None`
+for unavailable or unverified evidence. Pass no reader if reuse is disabled.
+Never take these values from a submitter's log or cache.
+
+```python
+import subprocess
+
+
+def server_tests(target, read_original):
+    fields = ("head", "task", "command", "definition", "scope", "inputs",
+              "dependencies", "tools", "flags", "platform", "environment",
+              "executor", "trust")
+    prior = read_original() if read_original else None
+    if (prior and prior.get("attempt_url") and prior.get("result") == "success"
+            and all(target.get(k) and target[k] == prior.get(k) for k in fields)):
+        print("Reused server tests with equivalent inputs and execution",
+              prior["attempt_url"])
+        return
+    subprocess.run(target["command"], check=True)
+```
+
+Run the candidate's command on any mismatch or missing evidence. Keep the
+server job required in either case. A failed rerun or missing server result
+blocks the verdict. If the repository cannot verify original attempts, keep
+the ordinary test command.
+
 ## Dependabot starting point
 
 Dependabot is the default adapter when a repository chooses an automated

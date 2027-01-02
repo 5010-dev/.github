@@ -138,6 +138,49 @@ suites.product(["true", "false", "", "unknown"], results).each do |name, selecte
   verify.call(success.merge("#{name.upcase}_SELECTED" => selected, name.upcase => result), expected)
 end
 
+# Exercise the guide's task inside a selected job. The reader and test command
+# stand in for repository-owned run history and the native test runner.
+reuse = guide.split("### Reusing a task result", 2).fetch(1)[/^```python\n(.*?)^```/m, 1]
+server = reuse + <<~'PYTHON'
+  import json
+  import sys
+  target, prior, allowed = json.load(sys.stdin)
+  server_tests(target, (lambda: prior) if allowed else None)
+PYTHON
+runner = "import os, sys\nprint(sys.argv[1])\nraise SystemExit(int(os.environ['TEST_EXIT']))"
+target = { "head" => "a" * 40, "task" => "server-tests", "scope" => "all unit tests",
+           "command" => ["python3", "-c", runner, "executed"], "definition" => "recipe and script digest",
+           "inputs" => "source and fixture digest", "dependencies" => "locked modules",
+           "tools" => "pinned toolchain", "flags" => "readonly", "platform" => "linux/amd64",
+           "environment" => "test image", "executor" => "trusted runner", "trust" => "internal" }
+prior = target.merge("attempt_url" => "https://example.org/runs/42/attempts/1", "result" => "success")
+check_task = lambda do |record, reused: false, allowed: true, fail: false|
+  data = JSON.generate([target, record, allowed])
+  env = { "TEST_EXIT" => fail ? "1" : "0" }
+  out, error, status = Open3.capture3(env, "python3", "-c", server, stdin_data: data)
+  expected = reused ? out.include?(prior["attempt_url"]) && !out.include?("executed") : out == "executed\n"
+  abort "unexpected server test decision for #{record}: #{error}" unless expected && status.exitstatus == (fail ? 1 : 0)
+  verify.call(success.merge("SERVER" => status.success? ? "success" : "failure"), !fail)
+end
+check_task.call(prior, reused: true)
+check_task.call(prior, allowed: false)
+check_task.call(nil)
+check_task.call({ "result" => "success", "tree" => "same", "cache_hit" => true })
+(target.keys - %w[command definition]).each { |key| check_task.call(prior.merge(key => "changed")) }
+# Keep the name and product inputs fixed. Only the candidate command may run.
+[prior.merge("command" => ["old-runner", "-c", runner, "executed"]),
+ prior.merge("command" => ["python3", "-c", runner, "old argument"]),
+ prior.merge("definition" => "changed script digest"),
+ prior.reject { |key, _| key == "command" },
+ prior.reject { |key, _| key == "definition" }].each do |record|
+  check_task.call(record)
+  check_task.call(record, fail: true)
+end
+check_task.call(prior.merge("attempt_url" => ""))
+check_task.call(prior.reject { |key, _| key == "tools" })
+check_task.call(prior.merge("result" => "cancelled"))
+check_task.call(prior.merge("dependencies" => "changed"), fail: true)
+
 # Feed the example selector's outputs into the actual verdict.
 verify_selection = lambda do |source, expected, out, log, status|
   choices = out.lines.map { |line| line.chomp.split("=") }.to_h
