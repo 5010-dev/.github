@@ -17,8 +17,9 @@ YAML syntax through Ruby's standard parser, TOML syntax through Python
 `tomllib`, Just example syntax through Just itself, shell syntax, and the
 engineering-documentation scaffold. It also lints the workflow and both CI
 timings with actionlint and checks the disabled ruleset examples. It exercises
-event routing, range checks, optional product selection and final verdict with
-temporary Git history, simulated remote tips and synthetic job results.
+event routing, range checks, optional product selection, task reuse and
+the final verdict with temporary Git history, simulated remote tips,
+synthetic run records and a local test command that can pass or fail.
 Use Git, the pinned tools above and compatible `python3` and `ruby` commands.
 
 The gate does not execute a Golden Path binary or any reference-example recipe,

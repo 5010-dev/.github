@@ -13,10 +13,15 @@ outcomes to GitHub controls.
 
 Developers and agents SHOULD iterate locally with focused tests and `just check`.
 Before submitting, they MUST review the final revision and complete the relevant
-tests, required static checks, integration and regression work. Run full local
-`just ci` for shared contracts, core data or permission changes, cross-component
-or uncertain impact and whenever the repository requires it. Identify any
-hosted-only work separately. Group related fixes before pushing.
+tests, required static checks, integration and regression work. Authors and
+reviewers can use equivalent local results and fill specific gaps, such as a
+missing package check. Identify hosted-only work separately. Group related
+fixes before pushing.
+
+Run full local `just ci` when changing shared contracts, permissions or core
+data processing, when impact is uncertain or when focused tests cannot close
+a coverage gap. The number of components touched alone does not require a
+full run. Always follow stricter repository requirements.
 
 PR automation MUST verify the target base, test the actual integration of the
 PR head with that base and record both base and integration SHAs. Run common
@@ -47,11 +52,12 @@ required cache, package and other per-commit work. Choose one timing for the
 | Every push | Run promotion validation on the actual commit, including direct commits and rebase merges. | Keep this path for inexpensive checks, rapid releases or early regression detection. |
 | During promotion preparation | Run distinct integration checks. Request promotion validation on the chosen `dev` tip before promotion. | Consider this when integrations outnumber promotions and the saved work warrants later feedback and a possible release wait. |
 
-Lightweight integration requires verified PR coverage of the landed changes
-and [equivalent inputs](#reuse-validation-results). For direct changes without
-that evidence, incomplete coverage or uncertain equivalence, run the full
-suite on the push. In preparation mode an ordinary push MUST NOT emit the
-promotion result, even as a skipped job or after a full fallback run. Keep
+For lightweight integration, compare the actual landed result and every
+change in the push with successful PR integration checks and verify
+[equivalence](#reuse-validation-results). Run the full suite on the push
+for direct commits, missing or partial coverage or uncertain equivalence.
+In preparation mode an ordinary push MUST NOT emit the promotion result,
+even as a skipped job or after a full fallback run. Keep
 all stricter repository checks. If these cannot coexist with lighter integration,
 keep validating on every push.
 
@@ -106,16 +112,37 @@ alone. Keep the old path if the evidence is inconclusive.
 
 ## Reuse validation results
 
-Reuse requires repository permission and independently verified equivalence
-of the revision, scope, inputs, toolchain, environment and trust conditions.
-Keep the original evidence. A matching Git tree alone proves only source
-content. Rerun work whose equivalence is uncertain.
+For each event it gates, remote CI MUST establish the candidate and required
+scope and issue its own verdict. Within that gate a repository MAY allow
+reuse of individual task results, including work done before push in a trusted
+environment. For each reused task CI MUST independently establish equivalence
+against the repository's requirements.
 
-Reviewers can use equivalent local results and fill gaps without repeating a
-full build. Local success cannot replace required remote success. Equivalent
-PR work can inform landed integration, but promotion still needs its own remote
-success for the exact landed SHA and complete range. Never mark selected work
-successful by skipping it.
+- Verify the original successful run and attempt, authorized executor and
+  trust boundary using records the submitter cannot forge or alter.
+- Compare the task definition, tested revision and scope with the current
+  target, including any commit, base or event identity the task depends on.
+- Check all effective inputs, including shared and generated sources,
+  fixtures, resolved dependencies, tools, flags, platform and environment.
+
+Link the original evidence and record why the result applies in the current
+run. A personal success report, a matching tree or a
+[cache hit](build-hygiene.md#cache-contract) cannot establish this. If reuse
+is disallowed or equivalence is uncertain, CI MUST execute the task.
+If the current SHA, required scope decision or a required result is missing,
+invalid or ambiguous, [block success](#keep-required-results-meaningful).
+Never substitute a PR verdict for promotion or skip a required job to reuse
+its work. See the [server test example](../../golden-path/reference-examples.md#reusing-a-task-result).
+
+## Keep tests effective as the suite grows
+
+Exercise combinations at the lowest level that can detect the fault. For
+example, test permission rules with unit tests and keep representative
+allowed and denied requests through the real integration. Remove duplicate
+cases only when the remaining tests catch the same failures. Keep required
+profile, integration and platform coverage in regular CI. Promotion adds
+checks specific to the candidate, such as verifying the unpromoted history.
+Do not defer PR checks to promotion or add a second copy of the regular suite.
 
 ## Keep required results meaningful
 
@@ -201,11 +228,14 @@ report conformance.
 
 ## Adoption evidence
 
-First remove redundant triggers. Compare [gross job cost and net charges](ci-runners.md#cost-and-review),
-attempts, cancellations and time to a PR result by change type and runner.
-Report which checks were omitted, elapsed workflow time and the sum of job
-durations separately. Parallel work can increase that sum without delaying the
-result. Distinguish measured runs from simulations and billing evidence.
+Aim for a required verdict within ten minutes of a typical PR update,
+including queue time. Missing this goal MUST NOT waive or cancel required
+checks. Remove redundant triggers and measure the slowest dependency path.
+Compare like changes by runner and cache conditions (cold, partial or warm).
+Separate PR wait, workflow elapsed time and total runner minutes summed
+across jobs and attempts, including cancellations. Parallelism can reduce
+wait and increase cost. Identify exclusions and reuse. Separate estimates
+from measured runs and [gross cost from net charges](ci-runners.md#cost-and-review).
 Compare integration and promotion frequency, time to detect regressions and
 release wait. Include abandoned work and repeated checks of long-lived branches.
 Confirm that failures still block the relevant action. Keep billing data private.
