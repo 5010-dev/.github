@@ -36,7 +36,13 @@ not implement.
 ## `check` and `ci`
 
 - `just check` MUST remain complete for normal local iteration. Without an
-  explicit CI selection, `just ci` MUST run the full gate.
+  explicit CI selection, `just ci` MUST run the full gate. Use that default
+  for [full local validation](./ci-workflows.md#local-and-hosted-validation)
+  and for landed changes without verified PR coverage.
+- For [lightweight dev integration](./ci-workflows.md#choose-when-to-validate-on-dev),
+  repositories MAY compose existing checks in a separate local recipe. Keep
+  it non-mutating and fail on missing or failed required work. It establishes
+  only integration evidence. Do not narrow `check` or the default `ci` for it.
 - `ci` MUST call `check` or the same underlying implementation for the required
   scope. Under the [CI selection rules](./ci-workflows.md#keep-required-results-meaningful),
   a repository MAY omit unaffected products from both the `check` and added CI
@@ -53,8 +59,8 @@ not implement.
   job or reusable-workflow boundaries MAY satisfy this requirement.
 - Quality CI SHOULD be thin orchestration that prepares the exact environment
   and calls `just ci`; workflow YAML SHOULD NOT reimplement the quality graph.
-- Every required quality workflow MUST run root `just ci` or its exact
-  repository-owned implementation once per validation, including prose-only
+- Each canonical quality validation (including PR and promotion) MUST run
+  root `just ci` or its exact implementation once, including prose-only
   changes. Separate jobs MAY invoke the command for disjoint parts that
   together run the gate once and produce one final result. No part alone
   establishes the gate. A path match MUST NOT skip the gate.

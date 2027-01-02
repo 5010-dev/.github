@@ -1,6 +1,10 @@
 # Job fragment for a workflow with common checks and three selectable suites.
 verdict:
-  name: ${{ github.event_name == 'pull_request' && 'PR quality' || github.ref == 'refs/heads/dev' && 'Promotion CI' || 'Main quality' }}
+  name: >-
+    ${{ github.event_name == 'pull_request' && github.ref == format('refs/pull/{0}/merge', github.event.number) && 'PR quality' ||
+        github.event_name == 'push' && github.ref == 'refs/heads/dev' && 'Promotion CI' ||
+        github.event_name == 'push' && github.ref == 'refs/heads/main' && 'Main quality' ||
+        'Invalid CI request' }}
   if: ${{ always() }}
   needs: [quality, docs, web, server]
   permissions: {}
